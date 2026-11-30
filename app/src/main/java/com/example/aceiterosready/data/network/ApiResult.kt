@@ -24,6 +24,7 @@ data class ApiErrorDetail(
 
 data class ApiEnvelope<T>(
     val data: T,
+    val meta: PageMeta? = null,
 )
 
 data class PageMeta(
@@ -32,6 +33,15 @@ data class PageMeta(
     val total: Int,
     val totalPages: Int,
 )
+
+/** Resultado de un listado paginado del backend. */
+data class PagedData<T>(
+    val items: List<T>,
+    val meta: PageMeta?,
+) {
+    val hasMore: Boolean get() = meta != null && meta.page < meta.totalPages
+    val nextPage: Int get() = (meta?.page ?: 1) + 1
+}
 
 private data class ApiErrorEnvelope(val error: ApiError?)
 
@@ -42,6 +52,19 @@ internal fun <T> Response<ApiEnvelope<T>>.toApiResult(): ApiResult<T> {
         val envelope = body()
         return if (envelope != null) {
             ApiResult.Success(envelope.data)
+        } else {
+            ApiResult.Unexpected(IllegalStateException("Respuesta vacía del servidor"))
+        }
+    }
+
+    return ApiResult.HttpError(code(), parseApiError(errorBody()?.string()))
+}
+
+internal fun <T> Response<ApiEnvelope<List<T>>>.toPagedApiResult(): ApiResult<PagedData<T>> {
+    if (isSuccessful) {
+        val envelope = body()
+        return if (envelope != null) {
+            ApiResult.Success(PagedData(envelope.data, envelope.meta))
         } else {
             ApiResult.Unexpected(IllegalStateException("Respuesta vacía del servidor"))
         }
@@ -72,6 +95,7 @@ fun ApiResult<*>.userMessage(): String = when (this) {
         403 -> "No tienes permisos para esta acción."
         404 -> "El recurso no está disponible."
         409 -> error?.message?.takeIf { it.isNotBlank() } ?: "No se puede completar por un conflicto."
+        422 -> error?.message?.takeIf { it.isNotBlank() } ?: "La operación no está permitida en este momento."
         429 -> "Demasiados intentos. Espera un momento."
         else -> if (status >= 500) {
             "Error del servidor. Inténtalo más tarde."

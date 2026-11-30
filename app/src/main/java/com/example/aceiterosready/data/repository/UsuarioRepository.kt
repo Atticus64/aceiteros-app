@@ -17,8 +17,18 @@ class UsuarioRepository(
     suspend fun listUsuarios(
         rol: String? = null,
         search: String? = null,
+        activo: Boolean? = null,
+        page: Int = 1,
+        limit: Int = 100,
     ): ApiResult<List<UserDto>> = apiClient.authenticatedCall { bearer ->
-        apiClient.api.listUsuarios(bearer = bearer, rol = rol, search = search)
+        apiClient.api.listUsuarios(
+            bearer = bearer,
+            page = page,
+            limit = limit,
+            rol = rol,
+            search = search,
+            activo = activo,
+        )
     }
 
     suspend fun getUsuario(id: String): ApiResult<UserDto> =
@@ -33,15 +43,33 @@ class UsuarioRepository(
     suspend fun deactivateUsuario(id: String): ApiResult<Unit> =
         apiClient.authenticatedUnitCall { bearer -> apiClient.api.deleteUsuario(bearer, id) }
 
-    suspend fun listMecanicos(search: String? = null): ApiResult<List<UserDto>> =
-        apiClient.authenticatedCall { bearer ->
-            apiClient.api.listMecanicos(bearer = bearer, search = search)
-        }
+    suspend fun listMecanicos(
+        search: String? = null,
+        activo: Boolean? = null,
+        page: Int = 1,
+        limit: Int = 100,
+    ): ApiResult<List<UserDto>> = apiClient.authenticatedCall { bearer ->
+        apiClient.api.listMecanicos(
+            bearer = bearer,
+            page = page,
+            limit = limit,
+            search = search,
+            activo = activo,
+        )
+    }
 
-    suspend fun listClientes(search: String? = null): ApiResult<List<ClienteDto>> =
-        apiClient.authenticatedCall { bearer ->
-            apiClient.api.listClientes(bearer = bearer, search = search)
-        }
+    suspend fun listClientes(
+        search: String? = null,
+        page: Int = 1,
+        limit: Int = 100,
+    ): ApiResult<List<ClienteDto>> = apiClient.authenticatedCall { bearer ->
+        apiClient.api.listClientes(
+            bearer = bearer,
+            page = page,
+            limit = limit,
+            search = search,
+        )
+    }
 
     suspend fun getCliente(id: String): ApiResult<ClienteDto> =
         apiClient.authenticatedCall { bearer -> apiClient.api.getCliente(bearer, id) }
@@ -62,6 +90,10 @@ class UsuarioRepository(
     suspend fun vincularCliente(request: VincularClienteRequest): ApiResult<ClienteDto> =
         apiClient.authenticatedCall { bearer -> apiClient.api.vincularCliente(bearer, request) }
 
-    suspend fun listRoles(): ApiResult<List<RolDto>> =
-        apiClient.authenticatedCall { bearer -> apiClient.api.listRoles(bearer) }
+    suspend fun listRoles(
+        page: Int = 1,
+        limit: Int = 100,
+    ): ApiResult<List<RolDto>> = apiClient.authenticatedCall { bearer ->
+        apiClient.api.listRoles(bearer = bearer, page = page, limit = limit)
+    }
 }

@@ -72,6 +72,7 @@ data class TallerDto(
     val nombre: String,
     val direccion: String? = null,
     val telefono: String? = null,
+    val timezone: String? = null,
     val activo: Boolean = true,
     val createdAt: String? = null,
     val updatedAt: String? = null,
@@ -84,6 +85,8 @@ data class ServicioDto(
     val categoria: String,
     val precio: Double,
     val duracionMin: Int,
+    val intervaloKm: Int? = null,
+    val intervaloMeses: Int? = null,
     val activo: Boolean = true,
     val createdAt: String? = null,
     val updatedAt: String? = null,
@@ -207,6 +210,8 @@ data class OrdenDto(
     val cliente: ClienteDto? = null,
     val fechaRecepcion: String,
     val fechaEntrega: String? = null,
+    val fechaEstimadaEntrega: String? = null,
+    val kilometrajeIngreso: Int? = null,
     val diagnostico: String? = null,
     val total: Double = 0.0,
     val confirmacionClienteEn: String? = null,
@@ -283,6 +288,8 @@ data class CreateServicioRequest(
     val categoria: String,
     val precio: Double,
     val duracionMin: Int,
+    val intervaloKm: Int? = null,
+    val intervaloMeses: Int? = null,
 )
 
 data class UpdateServicioRequest(
@@ -291,6 +298,8 @@ data class UpdateServicioRequest(
     val categoria: String? = null,
     val precio: Double? = null,
     val duracionMin: Int? = null,
+    val intervaloKm: Int? = null,
+    val intervaloMeses: Int? = null,
 )
 
 data class CreateRefaccionRequest(
@@ -350,6 +359,8 @@ data class UpdateVehiculoRequest(
 
 data class CreateOrdenRequest(
     val vehiculoId: String,
+    val kilometrajeIngreso: Int,
+    val fechaEstimadaEntrega: String? = null,
     val tallerId: String? = null,
     val mecanicoId: String? = null,
     val clienteId: String? = null,
@@ -361,6 +372,8 @@ data class CreateOrdenRequest(
 
 data class UpdateOrdenRequest(
     val vehiculoId: String? = null,
+    val kilometrajeIngreso: Int? = null,
+    val fechaEstimadaEntrega: String? = null,
     val tallerId: String? = null,
     val mecanicoId: String? = null,
     val clienteId: String? = null,
@@ -385,4 +398,210 @@ data class UpdateDetalleRequest(
     val descripcion: String? = null,
     val cantidad: Int? = null,
     val precioUnitario: Double? = null,
+)
+
+// ---------- Notificaciones ----------
+
+data class NotificacionDto(
+    val id: String,
+    val tipo: String,
+    val titulo: String,
+    val mensaje: String,
+    val canal: String? = null,
+    val leida: Boolean = false,
+    val leidaEn: String? = null,
+    val createdAt: String? = null,
+    val metadata: Map<String, Any?>? = null,
+)
+
+data class NotificacionesCountDto(
+    val count: Int,
+)
+
+data class MarcarNotificacionesDto(
+    val updated: Int,
+)
+
+// ---------- Presupuestos ----------
+
+data class LineaPresupuestoDto(
+    val detalleOrdenId: String,
+    val tipo: String,
+    val descripcion: String,
+    val cantidad: Double,
+    val precioUnitario: Double,
+    val subtotal: Double,
+)
+
+data class PresupuestoDto(
+    val id: String,
+    val ordenId: String,
+    val version: Int,
+    val estado: String,
+    val lineas: List<LineaPresupuestoDto> = emptyList(),
+    val subtotal: Double,
+    val ivaTasa: Double,
+    val iva: Double,
+    val total: Double,
+    val diagnosticoSnapshot: String? = null,
+    val motivoRechazo: String? = null,
+    val accionRechazo: String? = null,
+    val resueltoEn: String? = null,
+    val createdAt: String? = null,
+)
+
+data class RechazarPresupuestoRequest(
+    val motivo: String,
+    val accion: String,
+)
+
+// ---------- Citas ----------
+
+data class CitaDto(
+    val id: String,
+    val tallerId: String,
+    val clienteId: String,
+    val vehiculoId: String,
+    val servicioId: String? = null,
+    val estacionId: String? = null,
+    val mecanicoId: String? = null,
+    val fechaInicio: String,
+    val fechaFin: String,
+    val servicioSolicitado: String,
+    val estado: String,
+    val motivoCancelacion: String? = null,
+    val ordenId: String? = null,
+    val createdAt: String? = null,
+)
+
+data class CreateCitaRequest(
+    val vehiculoId: String,
+    val fechaInicio: String,
+    val tallerId: String? = null,
+    val clienteId: String? = null,
+    val servicioId: String? = null,
+    val servicioSolicitado: String? = null,
+)
+
+data class ReprogramarCitaRequest(
+    val fechaInicio: String,
+)
+
+data class ConfirmarCitaRequest(
+    val mecanicoId: String? = null,
+)
+
+data class CancelarCitaRequest(
+    val motivo: String? = null,
+)
+
+data class CheckInRequest(
+    val kilometrajeIngreso: Int,
+)
+
+data class CheckInDto(
+    val cita: CitaDto,
+    val orden: OrdenDto,
+)
+
+data class SlotDto(
+    val inicio: String,
+    val fin: String,
+    val estacionesLibres: Int = 0,
+)
+
+data class DisponibilidadDto(
+    val tallerId: String,
+    val fecha: String,
+    val timezone: String,
+    val duracionMin: Int,
+    val slots: List<SlotDto> = emptyList(),
+)
+
+data class HorarioDto(
+    val diaSemana: Int,
+    val apertura: String,
+    val cierre: String,
+)
+
+data class ReplaceHorariosRequest(
+    val horarios: List<HorarioDto>,
+)
+
+// ---------- Portal del cliente ----------
+
+data class OrdenActivaResumenDto(
+    val ordenId: String,
+    val folio: String,
+    val estado: String,
+    val placa: String,
+    val fechaEstimadaEntrega: String? = null,
+    val presupuestoPendiente: Int? = null,
+    val mensajesNoLeidos: Int = 0,
+)
+
+data class ResumenPortalDto(
+    val ordenesActivas: List<OrdenActivaResumenDto> = emptyList(),
+    val proximaCita: CitaDto? = null,
+    val notificacionesNoLeidas: Int = 0,
+)
+
+data class DetalleHistorialDto(
+    val tipo: String,
+    val descripcion: String,
+    val cantidad: Double,
+)
+
+data class EventoHistorialDto(
+    val tipo: String,
+    val fecha: String,
+    val folio: String,
+    val total: Double,
+    val ordenId: String? = null,
+    val ventaId: String? = null,
+    val estado: String? = null,
+    val detalles: List<DetalleHistorialDto> = emptyList(),
+)
+
+data class ProximoServicioDto(
+    val servicio: String,
+    val km: Int? = null,
+    val fecha: String? = null,
+    val aproximado: Boolean = false,
+)
+
+data class ResumenHistorialDto(
+    val ultimaOrden: String? = null,
+    val totalServicios: Int = 0,
+    val totalInvertido: Double = 0.0,
+    val proximoServicioEstimado: ProximoServicioDto? = null,
+)
+
+data class HistorialVehiculoDto(
+    val vehiculo: VehiculoDto,
+    val resumen: ResumenHistorialDto,
+    val eventos: List<EventoHistorialDto> = emptyList(),
+)
+
+data class FacturaLineaDto(
+    val id: String,
+    val tipo: String,
+    val descripcion: String,
+    val cantidad: Double,
+    val precioUnitario: Double,
+    val subtotal: Double,
+)
+
+data class FacturaDto(
+    val id: String,
+    val folio: String,
+    val ordenId: String? = null,
+    val fecha: String,
+    val subtotal: Double,
+    val descuento: Double = 0.0,
+    val impuestos: Double = 0.0,
+    val total: Double,
+    val metodoPago: String? = null,
+    val pagadaEn: String? = null,
+    val lineas: List<FacturaLineaDto> = emptyList(),
 )

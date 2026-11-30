@@ -1,6 +1,21 @@
 package com.example.aceiterosready.data.api
 
+import com.example.aceiterosready.data.model.CancelarCitaRequest
 import com.example.aceiterosready.data.model.ChangePasswordRequest
+import com.example.aceiterosready.data.model.CheckInDto
+import com.example.aceiterosready.data.model.CheckInRequest
+import com.example.aceiterosready.data.model.CitaDto
+import com.example.aceiterosready.data.model.ConfirmarCitaRequest
+import com.example.aceiterosready.data.model.CreateCitaRequest
+import com.example.aceiterosready.data.model.DisponibilidadDto
+import com.example.aceiterosready.data.model.FacturaDto
+import com.example.aceiterosready.data.model.HistorialVehiculoDto
+import com.example.aceiterosready.data.model.HorarioDto
+import com.example.aceiterosready.data.model.PresupuestoDto
+import com.example.aceiterosready.data.model.RechazarPresupuestoRequest
+import com.example.aceiterosready.data.model.ReplaceHorariosRequest
+import com.example.aceiterosready.data.model.ReprogramarCitaRequest
+import com.example.aceiterosready.data.model.ResumenPortalDto
 import com.example.aceiterosready.data.model.ClienteDto
 import com.example.aceiterosready.data.model.CreateClienteRequest
 import com.example.aceiterosready.data.model.CreateDetalleRequest
@@ -12,7 +27,10 @@ import com.example.aceiterosready.data.model.CreateVehiculoRequest
 import com.example.aceiterosready.data.model.DetalleOrdenDto
 import com.example.aceiterosready.data.model.LoginData
 import com.example.aceiterosready.data.model.LoginRequest
+import com.example.aceiterosready.data.model.MarcarNotificacionesDto
 import com.example.aceiterosready.data.model.MovimientoInventarioDto
+import com.example.aceiterosready.data.model.NotificacionDto
+import com.example.aceiterosready.data.model.NotificacionesCountDto
 import com.example.aceiterosready.data.model.OrdenDto
 import com.example.aceiterosready.data.model.RefaccionDto
 import com.example.aceiterosready.data.model.RefreshTokenRequest
@@ -41,6 +59,7 @@ import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.PATCH
 import retrofit2.http.POST
+import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -81,7 +100,6 @@ interface ApiService {
         @Body body: ChangePasswordRequest,
     ): Response<Unit>
 
-    // ---------- Usuarios ----------
 
     @GET("usuarios")
     suspend fun listUsuarios(
@@ -174,7 +192,6 @@ interface ApiService {
         @Query("limit") limit: Int = 100,
     ): Response<ApiEnvelope<List<RolDto>>>
 
-    // ---------- Talleres ----------
 
     @GET("talleres")
     suspend fun listTalleres(
@@ -191,7 +208,6 @@ interface ApiService {
         @Path("id") id: String,
     ): Response<ApiEnvelope<TallerDto>>
 
-    // ---------- Servicios ----------
 
     @GET("servicios")
     suspend fun listServicios(
@@ -228,7 +244,6 @@ interface ApiService {
         @Path("id") id: String,
     ): Response<Unit>
 
-    // ---------- Refacciones ----------
 
     @GET("refacciones")
     suspend fun listRefacciones(
@@ -281,7 +296,6 @@ interface ApiService {
         @Body body: RegisterMovementRequest,
     ): Response<ApiEnvelope<RefaccionDto>>
 
-    // ---------- Vehículos ----------
 
     @GET("vehiculos")
     suspend fun listVehiculos(
@@ -319,7 +333,6 @@ interface ApiService {
         @Path("id") id: String,
     ): Response<Unit>
 
-    // ---------- Órdenes ----------
 
     @GET("ordenes")
     suspend fun listOrdenes(
@@ -327,6 +340,7 @@ interface ApiService {
         @Query("page") page: Int = 1,
         @Query("limit") limit: Int = 100,
         @Query("estado") estado: String? = null,
+        @Query("folio") folio: String? = null,
         @Query("mecanicoId") mecanicoId: String? = null,
         @Query("clienteId") clienteId: String? = null,
         @Query("activo") activo: Boolean? = null,
@@ -357,7 +371,6 @@ interface ApiService {
         @Path("id") id: String,
     ): Response<ApiEnvelope<OrdenDto>>
 
-    // ---------- Detalles de orden ----------
 
     @GET("detalleordenes")
     suspend fun listDetalles(
@@ -386,4 +399,157 @@ interface ApiService {
         @Header("Authorization") bearer: String,
         @Path("id") id: String,
     ): Response<Unit>
+
+    @GET("notificaciones")
+    suspend fun listNotificaciones(
+        @Header("Authorization") bearer: String,
+        @Query("page") page: Int = 1,
+        @Query("limit") limit: Int = 100,
+        @Query("leida") leida: Boolean? = null,
+    ): Response<ApiEnvelope<List<NotificacionDto>>>
+
+    @GET("notificaciones/unread-count")
+    suspend fun countNotificacionesSinLeer(
+        @Header("Authorization") bearer: String,
+    ): Response<ApiEnvelope<NotificacionesCountDto>>
+
+    @PATCH("notificaciones/{id}/leer")
+    suspend fun marcarNotificacionLeida(
+        @Header("Authorization") bearer: String,
+        @Path("id") id: String,
+    ): Response<ApiEnvelope<NotificacionDto>>
+
+    @PATCH("notificaciones/leer-todas")
+    suspend fun marcarTodasNotificacionesLeidas(
+        @Header("Authorization") bearer: String,
+    ): Response<ApiEnvelope<MarcarNotificacionesDto>>
+
+    // ---------- Presupuestos ----------
+
+    @GET("ordenes/{id}/presupuesto")
+    suspend fun getPresupuesto(
+        @Header("Authorization") bearer: String,
+        @Path("id") ordenId: String,
+    ): Response<ApiEnvelope<PresupuestoDto>>
+
+    @POST("ordenes/{id}/presupuesto")
+    suspend fun generarPresupuesto(
+        @Header("Authorization") bearer: String,
+        @Path("id") ordenId: String,
+    ): Response<ApiEnvelope<PresupuestoDto>>
+
+    @PATCH("ordenes/{id}/presupuesto/{version}/aprobar")
+    suspend fun aprobarPresupuesto(
+        @Header("Authorization") bearer: String,
+        @Path("id") ordenId: String,
+        @Path("version") version: Int,
+    ): Response<ApiEnvelope<PresupuestoDto>>
+
+    @PATCH("ordenes/{id}/presupuesto/{version}/rechazar")
+    suspend fun rechazarPresupuesto(
+        @Header("Authorization") bearer: String,
+        @Path("id") ordenId: String,
+        @Path("version") version: Int,
+        @Body body: RechazarPresupuestoRequest,
+    ): Response<ApiEnvelope<PresupuestoDto>>
+
+    // ---------- Citas ----------
+
+    @GET("citas")
+    suspend fun listCitas(
+        @Header("Authorization") bearer: String,
+        @Query("page") page: Int = 1,
+        @Query("limit") limit: Int = 20,
+        @Query("order") order: String = "ASC",
+        @Query("estado") estado: String? = null,
+    ): Response<ApiEnvelope<List<CitaDto>>>
+
+    @GET("citas/{id}")
+    suspend fun getCita(
+        @Header("Authorization") bearer: String,
+        @Path("id") id: String,
+    ): Response<ApiEnvelope<CitaDto>>
+
+    @GET("citas/disponibilidad")
+    suspend fun disponibilidad(
+        @Header("Authorization") bearer: String,
+        @Query("tallerId") tallerId: String,
+        @Query("fecha") fecha: String,
+        @Query("servicioId") servicioId: String? = null,
+    ): Response<ApiEnvelope<DisponibilidadDto>>
+
+    @POST("citas")
+    suspend fun createCita(
+        @Header("Authorization") bearer: String,
+        @Body body: CreateCitaRequest,
+    ): Response<ApiEnvelope<CitaDto>>
+
+    @PATCH("citas/{id}")
+    suspend fun reprogramarCita(
+        @Header("Authorization") bearer: String,
+        @Path("id") id: String,
+        @Body body: ReprogramarCitaRequest,
+    ): Response<ApiEnvelope<CitaDto>>
+
+    @POST("citas/{id}/confirmar")
+    suspend fun confirmarCita(
+        @Header("Authorization") bearer: String,
+        @Path("id") id: String,
+        @Body body: ConfirmarCitaRequest,
+    ): Response<ApiEnvelope<CitaDto>>
+
+    @POST("citas/{id}/cancelar")
+    suspend fun cancelarCita(
+        @Header("Authorization") bearer: String,
+        @Path("id") id: String,
+        @Body body: CancelarCitaRequest,
+    ): Response<ApiEnvelope<CitaDto>>
+
+    @POST("citas/{id}/check-in")
+    suspend fun checkInCita(
+        @Header("Authorization") bearer: String,
+        @Path("id") id: String,
+        @Body body: CheckInRequest,
+    ): Response<ApiEnvelope<CheckInDto>>
+
+    @GET("talleres/{id}/horarios")
+    suspend fun getHorarios(
+        @Header("Authorization") bearer: String,
+        @Path("id") tallerId: String,
+    ): Response<ApiEnvelope<List<HorarioDto>>>
+
+    @PUT("talleres/{id}/horarios")
+    suspend fun replaceHorarios(
+        @Header("Authorization") bearer: String,
+        @Path("id") tallerId: String,
+        @Body body: ReplaceHorariosRequest,
+    ): Response<ApiEnvelope<List<HorarioDto>>>
+
+    // ---------- Portal del cliente ----------
+
+    @GET("cliente/resumen")
+    suspend fun portalResumen(
+        @Header("Authorization") bearer: String,
+    ): Response<ApiEnvelope<ResumenPortalDto>>
+
+    @GET("cliente/vehiculos/{id}/historial")
+    suspend fun portalHistorialVehiculo(
+        @Header("Authorization") bearer: String,
+        @Path("id") vehiculoId: String,
+        @Query("page") page: Int = 1,
+        @Query("limit") limit: Int = 100,
+    ): Response<ApiEnvelope<HistorialVehiculoDto>>
+
+    @GET("cliente/facturas")
+    suspend fun portalFacturas(
+        @Header("Authorization") bearer: String,
+        @Query("page") page: Int = 1,
+        @Query("limit") limit: Int = 20,
+    ): Response<ApiEnvelope<List<FacturaDto>>>
+
+    @GET("cliente/facturas/{id}")
+    suspend fun portalFactura(
+        @Header("Authorization") bearer: String,
+        @Path("id") id: String,
+    ): Response<ApiEnvelope<FacturaDto>>
 }

@@ -53,6 +53,28 @@ class ApiClient(
         return firstAttempt
     }
 
+    suspend fun <T> authenticatedPagedCall(
+        call: suspend (bearer: String) -> Response<ApiEnvelope<List<T>>>,
+    ): ApiResult<PagedData<T>> {
+        val current = sessionManager.session.value
+            ?: return ApiResult.HttpError(401, null)
+
+        val firstAttempt = safePagedCall { call("Bearer ${current.accessToken}") }
+
+        if (firstAttempt is ApiResult.HttpError && firstAttempt.status == 401) {
+            return when (val refreshed = refreshTokens()) {
+                is ApiResult.Success -> safePagedCall {
+                    call("Bearer ${refreshed.data.accessToken}")
+                }
+                is ApiResult.HttpError -> refreshed
+                is ApiResult.NetworkError -> refreshed
+                is ApiResult.Unexpected -> refreshed
+            }
+        }
+
+        return firstAttempt
+    }
+
     suspend fun authenticatedUnitCall(
         call: suspend (bearer: String) -> Response<Unit>,
     ): ApiResult<Unit> {
@@ -102,6 +124,20 @@ class ApiClient(
     ): ApiResult<T> {
         return try {
             block().toApiResult()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            ApiResult.NetworkError(e)
+        } catch (e: Exception) {
+            ApiResult.Unexpected(e)
+        }
+    }
+
+    private suspend fun <T> safePagedCall(
+        block: suspend () -> Response<ApiEnvelope<List<T>>>,
+    ): ApiResult<PagedData<T>> {
+        return try {
+            block().toPagedApiResult()
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {
