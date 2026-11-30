@@ -6,6 +6,9 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 
+/**
+ * Tema oscuro: Catppuccin Mocha.
+ */
 private val MochaColorScheme = darkColorScheme(
     primary = mauve,
     onPrimary = crust,
@@ -46,46 +49,45 @@ private val MochaColorScheme = darkColorScheme(
 )
 
 /**
- * Variante clara derivada de la paleta Mocha: los acentos se mantienen y los
- * neutros se generan mezclando Base con Rosewater.
+ * Tema claro: paleta de GitHub Primer.
  */
-private val MochaLightColorScheme = lightColorScheme(
-    primary = mauve,
-    onPrimary = crust,
-    primaryContainer = lavender,
-    onPrimaryContainer = crust,
-    inversePrimary = blue,
-    secondary = blue,
-    onSecondary = crust,
-    secondaryContainer = sky,
-    onSecondaryContainer = crust,
-    tertiary = teal,
-    onTertiary = crust,
-    tertiaryContainer = green,
-    onTertiaryContainer = crust,
-    background = mochaTint(0.97f),
-    onBackground = base,
-    surface = mochaTint(0.99f),
-    onSurface = base,
-    surfaceVariant = mochaTint(0.88f),
-    onSurfaceVariant = surface2,
-    surfaceTint = mauve,
-    inverseSurface = base,
-    inverseOnSurface = rosewater,
-    error = red,
-    onError = crust,
-    errorContainer = maroon,
-    onErrorContainer = crust,
-    outline = surface2,
-    outlineVariant = overlay0,
-    scrim = crust,
-    surfaceBright = mochaTint(1f),
-    surfaceDim = mochaTint(0.84f),
-    surfaceContainer = mochaTint(0.94f),
-    surfaceContainerHigh = mochaTint(0.90f),
-    surfaceContainerHighest = mochaTint(0.86f),
-    surfaceContainerLow = mochaTint(0.97f),
-    surfaceContainerLowest = mochaTint(1f),
+private val GitHubLightColorScheme = lightColorScheme(
+    primary = githubAccent,
+    onPrimary = githubCanvas,
+    primaryContainer = githubAccentSubtle,
+    onPrimaryContainer = githubAccent,
+    inversePrimary = githubAccent,
+    secondary = githubDone,
+    onSecondary = githubCanvas,
+    secondaryContainer = githubDoneSubtle,
+    onSecondaryContainer = githubDone,
+    tertiary = githubSuccess,
+    onTertiary = githubCanvas,
+    tertiaryContainer = githubSuccessSubtle,
+    onTertiaryContainer = githubSuccess,
+    background = githubCanvas,
+    onBackground = githubFg,
+    surface = githubCanvas,
+    onSurface = githubFg,
+    surfaceVariant = githubCanvasSubtle,
+    onSurfaceVariant = githubFgMuted,
+    surfaceTint = githubAccent,
+    inverseSurface = githubFg,
+    inverseOnSurface = githubCanvas,
+    error = githubDanger,
+    onError = githubCanvas,
+    errorContainer = githubDangerSubtle,
+    onErrorContainer = githubDanger,
+    outline = githubBorder,
+    outlineVariant = githubBorderMuted,
+    scrim = githubFg,
+    surfaceBright = githubCanvas,
+    surfaceDim = githubSurfaceDim,
+    surfaceContainer = githubCanvasSubtle,
+    surfaceContainerHigh = githubSurfaceHigh,
+    surfaceContainerHighest = githubSurfaceHighest,
+    surfaceContainerLow = githubCanvasSubtle,
+    surfaceContainerLowest = githubCanvas,
 )
 
 @Composable
@@ -94,7 +96,7 @@ fun AceiterosReadyTheme(
     content: @Composable () -> Unit,
 ) {
     MaterialTheme(
-        colorScheme = if (darkTheme) MochaColorScheme else MochaLightColorScheme,
+        colorScheme = if (darkTheme) MochaColorScheme else GitHubLightColorScheme,
         typography = Typography,
         content = content,
     )

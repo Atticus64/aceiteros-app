@@ -1,9 +1,10 @@
 package com.example.aceiterosready.ui.theme
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 
-// Catppuccin Mocha palette (colores base de la aplicación).
+// ---------------------------------------------------------------------------
+// Catppuccin Mocha — tema oscuro
+// ---------------------------------------------------------------------------
 val rosewater = Color(0xFFF5E0DC)
 val flamingo = Color(0xFFF2CDCD)
 val pink = Color(0xFFF5C2E7)
@@ -36,8 +37,27 @@ val success = green
 val warning = peach
 val info = blue
 
-/**
- * Mezcla Base con Rosewater para derivar neutros claros a partir de la
- * misma paleta. Se usa en la variante clara del tema.
- */
-fun mochaTint(fraction: Float): Color = lerp(base, rosewater, fraction)
+// ---------------------------------------------------------------------------
+// GitHub Primer — tema claro
+// ---------------------------------------------------------------------------
+val githubCanvas = Color(0xFFFFFFFF)
+val githubCanvasSubtle = Color(0xFFF6F8FA)
+val githubCanvasInset = Color(0xFFF6F8FA)
+val githubBorder = Color(0xFFD0D7DE)
+val githubBorderMuted = Color(0xFFD8DEE4)
+val githubFg = Color(0xFF1F2328)
+val githubFgMuted = Color(0xFF656D76)
+val githubFgSubtle = Color(0xFF6E7781)
+val githubAccent = Color(0xFF0969DA)
+val githubAccentSubtle = Color(0xFFDDF4FF)
+val githubSuccess = Color(0xFF1A7F37)
+val githubSuccessSubtle = Color(0xFFDAFBE1)
+val githubAttention = Color(0xFF9A6700)
+val githubAttentionSubtle = Color(0xFFFFF8C5)
+val githubDanger = Color(0xFFCF222E)
+val githubDangerSubtle = Color(0xFFFFEBE9)
+val githubDone = Color(0xFF8250DF)
+val githubDoneSubtle = Color(0xFFFBEFFF)
+val githubSurfaceDim = Color(0xFFEAEEF2)
+val githubSurfaceHigh = Color(0xFFEEF1F4)
+val githubSurfaceHighest = Color(0xFFE6EAEF)
