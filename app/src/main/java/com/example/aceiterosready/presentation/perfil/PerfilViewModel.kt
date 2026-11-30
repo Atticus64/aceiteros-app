@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class PerfilState(
+    val loading: Boolean = true,
     val nombre: String = "",
     val apellido: String = "",
     val telefono: String = "",
@@ -42,6 +43,7 @@ class PerfilViewModel(
         initialized = true
         _state.update {
             it.copy(
+                loading = false,
                 nombre = user.nombre,
                 apellido = user.apellido.orEmpty(),
                 telefono = user.telefono.orEmpty(),

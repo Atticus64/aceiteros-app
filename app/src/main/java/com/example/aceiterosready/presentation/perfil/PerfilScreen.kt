@@ -30,9 +30,11 @@ import com.example.aceiterosready.data.model.UserDto
 import com.example.aceiterosready.di.appViewModel
 import com.example.aceiterosready.presentation.common.ConfirmDialog
 import com.example.aceiterosready.presentation.common.InlineMessage
+import com.example.aceiterosready.presentation.common.LoadingState
 import com.example.aceiterosready.presentation.common.PasswordField
 import com.example.aceiterosready.presentation.common.RolChip
 import com.example.aceiterosready.presentation.common.ScreenScaffold
+import kotlinx.coroutines.delay
 
 @Composable
 fun PerfilScreen(
@@ -47,11 +49,30 @@ fun PerfilScreen(
     var showLogout by remember { mutableStateOf(false) }
 
     LaunchedEffect(user.id) { vm.init(user) }
+    LaunchedEffect(
+        state.error,
+        state.message,
+        state.passwordError,
+        state.passwordMessage,
+    ) {
+        if (
+            state.error != null || state.message != null ||
+            state.passwordError != null || state.passwordMessage != null
+        ) {
+            delay(4000)
+            vm.clearMessages()
+        }
+    }
 
     ScreenScaffold(
         title = "Perfil",
         onBack = onBack,
     ) { padding ->
+        if (state.loading) {
+            LoadingState(Modifier.padding(padding))
+            return@ScreenScaffold
+        }
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
