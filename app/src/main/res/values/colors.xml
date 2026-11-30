@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Fondo de ventana mientras Compose dibuja (variante clara derivada). -->
-    <color name="window_background">#F4E7E4</color>
+    <!-- GitHub Primer canvas.default: fondo de ventana mientras Compose dibuja. -->
+    <color name="window_background">#FFFFFF</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
 </resources>
