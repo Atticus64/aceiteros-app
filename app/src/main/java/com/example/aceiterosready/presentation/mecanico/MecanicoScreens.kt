@@ -44,6 +44,8 @@ import com.example.aceiterosready.presentation.common.ConfirmDialog
 import com.example.aceiterosready.presentation.common.DetalleOrdenItem
 import com.example.aceiterosready.presentation.common.EstadoOrdenChip
 import com.example.aceiterosready.presentation.common.EstadosOrden
+import com.example.aceiterosready.presentation.common.EstadosPresupuesto
+import com.example.aceiterosready.presentation.common.PresupuestoCard
 import com.example.aceiterosready.presentation.common.ErrorState
 import com.example.aceiterosready.presentation.common.InlineMessage
 import com.example.aceiterosready.presentation.common.InfoRow
@@ -208,6 +210,8 @@ fun OrdenTrabajoScreen(
                             InfoRow("Cliente", orden.cliente?.nombreCompleto())
                             InfoRow("Taller", orden.taller?.nombre)
                             InfoRow("Recepción", formatFecha(orden.fechaRecepcion))
+                            InfoRow("Kilometraje", orden.kilometrajeIngreso?.let { "$it km" })
+                            InfoRow("Entrega estimada", formatFecha(orden.fechaEstimadaEntrega))
                             InfoRow("Total", formatMoney(orden.total))
                         }
                     }
@@ -318,6 +322,35 @@ fun OrdenTrabajoScreen(
                                         }
                                     }
                                 }
+                            }
+                        }
+                    }
+
+                    val presupuesto = state.presupuesto
+                    val puedeCotizar = orden.estado == EstadosOrden.DIAGNOSTICO ||
+                        orden.estado == EstadosOrden.CONTROL_CALIDAD
+                    val requiereVersion = presupuesto == null ||
+                        presupuesto.estado == EstadosPresupuesto.RECHAZADO ||
+                        state.presupuestoDesactualizado
+                    PresupuestoCard(presupuesto = presupuesto) {
+                        if (state.presupuestoDesactualizado) {
+                            InlineMessage(
+                                "Las operaciones cambiaron: genera una nueva versión para que el cliente la apruebe.",
+                                isError = true,
+                            )
+                        }
+                        if (presupuesto?.estado == EstadosPresupuesto.PENDIENTE &&
+                            !state.presupuestoDesactualizado
+                        ) {
+                            InlineMessage("Esperando la aprobación del cliente para iniciar la reparación.")
+                        }
+                        if (puedeCotizar && requiereVersion) {
+                            Button(
+                                onClick = vm::generarPresupuesto,
+                                enabled = !state.saving && state.detalles.any { it.activo },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text("Generar presupuesto")
                             }
                         }
                     }

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.aceiterosready.data.model.CreateDetalleRequest
 import com.example.aceiterosready.data.model.DetalleOrdenDto
 import com.example.aceiterosready.data.model.OrdenDto
+import com.example.aceiterosready.data.model.PresupuestoDto
 import com.example.aceiterosready.data.model.RefaccionDto
 import com.example.aceiterosready.data.model.ServicioDto
 import com.example.aceiterosready.data.model.UpdateDetalleRequest
@@ -77,6 +78,7 @@ data class OrdenTrabajoState(
     val loading: Boolean = true,
     val orden: OrdenDto? = null,
     val detalles: List<DetalleOrdenDto> = emptyList(),
+    val presupuesto: PresupuestoDto? = null,
     val servicios: List<ServicioDto> = emptyList(),
     val refacciones: List<RefaccionDto> = emptyList(),
     val diagnostico: String = "",
@@ -85,7 +87,15 @@ data class OrdenTrabajoState(
     val detalleAEliminar: DetalleOrdenDto? = null,
     val error: String? = null,
     val message: String? = null,
-)
+) {
+    /** El presupuesto ya no cubre los detalles activos (se agregó o cambió algo). */
+    val presupuestoDesactualizado: Boolean
+        get() {
+            val vigente = presupuesto ?: return false
+            val actual = detalles.filter { it.activo }.sumOf { it.subtotal }
+            return Math.round(actual * 100) != Math.round(vigente.subtotal * 100)
+        }
+}
 
 class OrdenTrabajoViewModel(
     private val ordenRepository: OrdenRepository,
@@ -133,18 +143,52 @@ class OrdenTrabajoViewModel(
         val id = ordenId ?: return
         when (val result = ordenRepository.listDetalles(id)) {
             is ApiResult.Success -> _state.update { it.copy(detalles = result.data) }
-            else -> _state.update { it.copy(detalles = emptyList()) }
+            else -> _state.update {
+                it.copy(error = it.error ?: result.mecanicoMessage())
+            }
+        }
+        // Los detalles determinan el presupuesto: se recargan juntos.
+        when (val result = ordenRepository.getPresupuesto(id)) {
+            is ApiResult.Success -> _state.update { it.copy(presupuesto = result.data) }
+            else -> _state.update {
+                it.copy(error = it.error ?: result.mecanicoMessage())
+            }
+        }
+    }
+
+    fun generarPresupuesto() {
+        val id = ordenId ?: return
+        viewModelScope.launch {
+            _state.update { it.copy(saving = true, message = null) }
+            when (val result = ordenRepository.generarPresupuesto(id)) {
+                is ApiResult.Success -> _state.update {
+                    it.copy(
+                        saving = false,
+                        presupuesto = result.data,
+                        message = "Presupuesto v${result.data.version} enviado al cliente.",
+                    )
+                }
+                else -> _state.update {
+                    it.copy(saving = false, message = result.mecanicoMessage())
+                }
+            }
         }
     }
 
     private suspend fun loadCatalogos() {
         val servicios = catalogRepository.listServicios()
-        if (servicios is ApiResult.Success) {
-            _state.update { it.copy(servicios = servicios.data) }
+        when (servicios) {
+            is ApiResult.Success -> _state.update { it.copy(servicios = servicios.data) }
+            else -> _state.update {
+                it.copy(error = it.error ?: servicios.mecanicoMessage())
+            }
         }
         val refacciones = catalogRepository.listRefacciones()
-        if (refacciones is ApiResult.Success) {
-            _state.update { it.copy(refacciones = refacciones.data) }
+        when (refacciones) {
+            is ApiResult.Success -> _state.update { it.copy(refacciones = refacciones.data) }
+            else -> _state.update {
+                it.copy(error = it.error ?: refacciones.mecanicoMessage())
+            }
         }
     }
 
@@ -278,9 +322,9 @@ class OrdenTrabajoViewModel(
         val precio = form.precioUnitario.toDoubleOrNull()
 
         val error = when {
-            !form.editando && form.tipo == "Servicio" && form.servicioId == null ->
+            form.tipo == "Servicio" && form.servicioId == null ->
                 "Selecciona un servicio."
-            !form.editando && form.tipo == "Refaccion" && form.refaccionId == null ->
+            form.tipo == "Refaccion" && form.refaccionId == null ->
                 "Selecciona una refacción."
             cantidad == null || cantidad <= 0 -> "Ingresa una cantidad válida."
             form.precioUnitario.isNotBlank() && (precio == null || precio < 0) ->
@@ -311,6 +355,8 @@ class OrdenTrabajoViewModel(
                 ordenRepository.updateDetalle(
                     form.detalleId,
                     UpdateDetalleRequest(
+                        servicioId = if (form.tipo == "Servicio") form.servicioId else null,
+                        refaccionId = if (form.tipo == "Refaccion") form.refaccionId else null,
                         descripcion = form.descripcion.trim().ifBlank { null },
                         cantidad = cantidad,
                         precioUnitario = precio,

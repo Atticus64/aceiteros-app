@@ -40,7 +40,9 @@ import com.example.aceiterosready.presentation.common.RolChip
 import com.example.aceiterosready.presentation.common.Roles
 import com.example.aceiterosready.presentation.common.ScreenScaffold
 import com.example.aceiterosready.presentation.common.StatCard
+import com.example.aceiterosready.presentation.common.formatFecha
 import com.example.aceiterosready.presentation.common.formatMoney
+import com.example.aceiterosready.presentation.citas.CitaCard
 import com.example.aceiterosready.presentation.common.nombreCompleto
 import com.example.aceiterosready.presentation.navigation.Routes
 
@@ -51,7 +53,12 @@ fun HomeScreen(
     onPerfil: () -> Unit,
 ) {
     val vm: HomeViewModel = appViewModel {
-        HomeViewModel(it.ordenRepository, it.catalogRepository, it.usuarioRepository)
+        HomeViewModel(
+            it.ordenRepository,
+            it.catalogRepository,
+            it.usuarioRepository,
+            it.portalClienteRepository,
+        )
     }
     val state by vm.state.collectAsState()
 
@@ -84,6 +91,28 @@ fun HomeScreen(
                 Roles.MECANICO -> mecanicoContent(state, onNavigate)
                 Roles.ALMACENISTA -> almacenContent(state, onNavigate)
                 Roles.CLIENTE -> clienteContent(state, onNavigate)
+                else -> item {
+                    InlineMessage(
+                        "Tu rol (${Roles.label(user.rol)}) no tiene un panel configurado.",
+                        isError = true,
+                    )
+                }
+            }
+
+            val puedeVerTaller = user.rol in setOf(
+                Roles.ADMINISTRADOR,
+                Roles.RECEPCIONISTA,
+                Roles.CLIENTE,
+            )
+            val tallerId = user.tallerId
+            if (puedeVerTaller && !tallerId.isNullOrBlank()) {
+                item {
+                    DashboardAction(
+                        title = "Datos del taller",
+                        supporting = "Consulta la información de contacto de tu taller.",
+                        onClick = { onNavigate(Routes.tallerDetalle(tallerId)) },
+                    )
+                }
             }
 
             item { Spacer(Modifier.height(16.dp)) }
@@ -214,6 +243,13 @@ private fun LazyListScope.recepcionContent(
             onClick = { onNavigate(Routes.RECEPCION_ORDENES) },
         )
     }
+    item {
+        DashboardAction(
+            title = "Citas",
+            supporting = "Confirma, reprograma y haz check-in de las citas.",
+            onClick = { onNavigate(Routes.CITAS) },
+        )
+    }
 
     if (activas.isNotEmpty()) {
         item { SectionTitle("Órdenes recientes") }
@@ -328,9 +364,8 @@ private fun LazyListScope.clienteContent(
     state: HomeState,
     onNavigate: (String) -> Unit,
 ) {
-    val activas = state.ordenes.filter {
-        it.estado != EstadosOrden.ENTREGADO && it.estado != EstadosOrden.CANCELADO
-    }
+    val resumen = state.resumenCliente
+    val activas = resumen?.ordenesActivas.orEmpty()
 
     item {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -346,28 +381,52 @@ private fun LazyListScope.clienteContent(
             )
         }
     }
+    resumen?.proximaCita?.let { cita ->
+        item { SectionTitle("Próxima cita") }
+        item { CitaCard(cita = cita, onClick = { onNavigate(Routes.citaDetalle(cita.id)) }) }
+    }
+    if (activas.isNotEmpty()) {
+        item { SectionTitle("Seguimiento") }
+        items(activas, key = { it.ordenId }) { orden ->
+            DashboardAction(
+                title = "${orden.folio} · ${orden.placa}",
+                supporting = listOfNotNull(
+                    EstadosOrden.label(orden.estado),
+                    orden.presupuestoPendiente?.let { "Presupuesto v$it por aprobar" },
+                    orden.fechaEstimadaEntrega?.let { "Entrega estimada ${formatFecha(it)}" },
+                ).joinToString(" · "),
+                onClick = { onNavigate(Routes.clienteOrdenDetalle(orden.ordenId)) },
+            )
+        }
+    }
+    item { SectionTitle("Mi cuenta") }
+    item {
+        DashboardAction(
+            title = "Agendar cita",
+            supporting = "Elige un horario disponible en tu taller.",
+            onClick = { onNavigate(Routes.CITA_NUEVA) },
+        )
+    }
     item {
         DashboardAction(
             title = "Mis vehículos",
-            supporting = "Consulta tus vehículos y su historial de órdenes.",
+            supporting = "Historial de servicios y próximo mantenimiento.",
             onClick = { onNavigate(Routes.CLIENTE_VEHICULOS) },
         )
     }
     item {
         DashboardAction(
             title = "Mis órdenes",
-            supporting = "Sigue el estado y las operaciones de tus mantenimientos.",
+            supporting = "Sigue el estado y aprueba presupuestos.",
             onClick = { onNavigate(Routes.CLIENTE_ORDENES) },
         )
     }
-    if (activas.isNotEmpty()) {
-        item { SectionTitle("Seguimiento") }
-        items(activas.take(3), key = { it.id }) { orden ->
-            OrdenResumenCard(
-                orden = orden,
-                onClick = { onNavigate(Routes.clienteOrdenDetalle(orden.id)) },
-            )
-        }
+    item {
+        DashboardAction(
+            title = "Mis facturas",
+            supporting = "Consulta tus pagos.",
+            onClick = { onNavigate(Routes.CLIENTE_FACTURAS) },
+        )
     }
 }
 
