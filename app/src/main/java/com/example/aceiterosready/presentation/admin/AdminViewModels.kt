@@ -215,7 +215,7 @@ class UsuarioFormViewModel(
     fun setRol(v: String) = _state.update {
         it.copy(
             rol = v,
-            tallerId = if (Roles.requiereTaller(v)) it.tallerId else it.tallerId,
+            tallerId = if (Roles.requiereTaller(v)) it.tallerId else null,
         )
     }
     fun setTaller(v: String?) = _state.update { it.copy(tallerId = v) }
@@ -225,7 +225,9 @@ class UsuarioFormViewModel(
         val current = _state.value
         val fieldErrors = buildMap {
             if (current.nombre.isBlank()) put("nombre", "Ingresa el nombre.")
-            if (current.email.isBlank()) put("email", "Ingresa el correo.")
+            if (!current.email.matches(Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$"))) {
+                put("email", "Ingresa un correo válido.")
+            }
             if (!current.editando && current.password.length !in 8..72) {
                 put("password", "La contraseña debe tener entre 8 y 72 caracteres.")
             }
@@ -352,6 +354,8 @@ data class ServicioFormState(
     val categoria: String = "",
     val precio: String = "",
     val duracionMin: String = "",
+    val intervaloKm: String = "",
+    val intervaloMeses: String = "",
     val activo: Boolean = true,
     val fieldErrors: Map<String, String> = emptyMap(),
     val error: String? = null,
@@ -391,6 +395,8 @@ class ServicioFormViewModel(
                             categoria = s.categoria,
                             precio = s.precio.toString(),
                             duracionMin = s.duracionMin.toString(),
+                            intervaloKm = s.intervaloKm?.toString().orEmpty(),
+                            intervaloMeses = s.intervaloMeses?.toString().orEmpty(),
                             activo = s.activo,
                         )
                     }
@@ -407,14 +413,24 @@ class ServicioFormViewModel(
     fun setCategoria(v: String) = _state.update { it.copy(categoria = v) }
     fun setPrecio(v: String) = _state.update { it.copy(precio = v) }
     fun setDuracion(v: String) = _state.update { it.copy(duracionMin = v) }
+    fun setIntervaloKm(v: String) = _state.update { it.copy(intervaloKm = v.filter(Char::isDigit)) }
+    fun setIntervaloMeses(v: String) = _state.update { it.copy(intervaloMeses = v.filter(Char::isDigit)) }
     fun setActivo(v: Boolean) = _state.update { it.copy(activo = v) }
 
     fun save() {
         val current = _state.value
         val precio = current.precio.toDoubleOrNull()
         val duracion = current.duracionMin.toIntOrNull()
+        val intervaloKm = current.intervaloKm.toIntOrNull()
+        val intervaloMeses = current.intervaloMeses.toIntOrNull()
 
         val fieldErrors = buildMap {
+            if (current.intervaloKm.isNotEmpty() && (intervaloKm == null || intervaloKm !in 1..1_000_000)) {
+                put("intervaloKm", "Entre 1 y 1,000,000 km.")
+            }
+            if (current.intervaloMeses.isNotEmpty() && (intervaloMeses == null || intervaloMeses !in 1..120)) {
+                put("intervaloMeses", "Entre 1 y 120 meses.")
+            }
             if (current.nombre.isBlank()) put("nombre", "Ingresa el nombre.")
             if (current.categoria.isBlank()) put("categoria", "Ingresa la categoría.")
             if (precio == null || precio < 0) put("precio", "Ingresa un precio válido.")
@@ -439,6 +455,8 @@ class ServicioFormViewModel(
                         categoria = current.categoria.trim(),
                         precio = precio!!,
                         duracionMin = duracion!!,
+                        intervaloKm = intervaloKm,
+                        intervaloMeses = intervaloMeses,
                     ),
                 )
             } else {
@@ -450,6 +468,8 @@ class ServicioFormViewModel(
                         categoria = current.categoria.trim(),
                         precio = precio,
                         duracionMin = duracion,
+                        intervaloKm = intervaloKm,
+                        intervaloMeses = intervaloMeses,
                     ),
                 )
             }

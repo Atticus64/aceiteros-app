@@ -553,6 +553,24 @@ fun ServicioFormScreen(
                 supportingText = state.fieldErrors["duracionMin"]?.let { { Text(it) } },
                 modifier = Modifier.fillMaxWidth(),
             )
+            OutlinedTextField(
+                value = state.intervaloKm,
+                onValueChange = vm::setIntervaloKm,
+                label = { Text("Repetir cada (km, opcional)") },
+                singleLine = true,
+                isError = state.fieldErrors.containsKey("intervaloKm"),
+                supportingText = state.fieldErrors["intervaloKm"]?.let { { Text(it) } },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = state.intervaloMeses,
+                onValueChange = vm::setIntervaloMeses,
+                label = { Text("Repetir cada (meses, opcional)") },
+                singleLine = true,
+                isError = state.fieldErrors.containsKey("intervaloMeses"),
+                supportingText = state.fieldErrors["intervaloMeses"]?.let { { Text(it) } },
+                modifier = Modifier.fillMaxWidth(),
+            )
 
             Button(
                 onClick = vm::save,
