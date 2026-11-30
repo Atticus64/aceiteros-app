@@ -133,3 +133,71 @@ fun formatFecha(iso: String?): String {
 fun formatCantidad(value: Double): String {
     return if (value % 1.0 == 0.0) value.toInt().toString() else value.toString()
 }
+
+object EstadosPresupuesto {
+    const val PENDIENTE = "PENDIENTE"
+    const val APROBADO = "APROBADO"
+    const val RECHAZADO = "RECHAZADO"
+    const val SUSTITUIDO = "SUSTITUIDO"
+
+    fun label(estado: String): String = when (estado) {
+        PENDIENTE -> "Pendiente de aprobación"
+        APROBADO -> "Aprobado"
+        RECHAZADO -> "Rechazado"
+        SUSTITUIDO -> "Sustituido"
+        else -> estado
+    }
+
+    fun accionLabel(accion: String?): String? = when (accion) {
+        "RECOTIZAR" -> "Recotizar"
+        "CANCELAR" -> "Cancelar la orden"
+        else -> accion
+    }
+}
+
+object EstadosCita {
+    const val PENDIENTE = "PENDIENTE"
+    const val CONFIRMADA = "CONFIRMADA"
+    const val CANCELADA = "CANCELADA"
+    const val COMPLETADA = "COMPLETADA"
+    const val NO_ASISTIO = "NO_ASISTIO"
+
+    val TODOS = listOf(PENDIENTE, CONFIRMADA, COMPLETADA, CANCELADA, NO_ASISTIO)
+    val ACTIVOS = setOf(PENDIENTE, CONFIRMADA)
+
+    fun label(estado: String): String = when (estado) {
+        PENDIENTE -> "Pendiente"
+        CONFIRMADA -> "Confirmada"
+        CANCELADA -> "Cancelada"
+        COMPLETADA -> "Completada"
+        NO_ASISTIO -> "No asistió"
+        else -> estado
+    }
+}
+
+/** Hora local `HH:mm` de una fecha ISO del backend. */
+fun formatHora(iso: String?): String {
+    val completo = formatFecha(iso)
+    return completo.substringAfter(' ', completo)
+}
+
+private fun diaFormat() = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+
+/** Día de hoy como `YYYY-MM-DD` (zona del dispositivo). */
+fun hoyIso(): String = diaFormat().format(java.util.Date())
+
+/** Suma [dias] a una fecha `YYYY-MM-DD`; devuelve la misma si no se puede leer. */
+fun sumarDias(fecha: String, dias: Int): String {
+    val format = diaFormat()
+    val date = runCatching { format.parse(fecha) }.getOrNull() ?: return fecha
+    val calendar = java.util.Calendar.getInstance().apply {
+        time = date
+        add(java.util.Calendar.DAY_OF_MONTH, dias)
+    }
+    return format.format(calendar.time)
+}
+
+/** `true` si el texto es una fecha `YYYY-MM-DD` válida. */
+fun esFechaValida(fecha: String): Boolean =
+    Regex("""\d{4}-\d{2}-\d{2}""").matches(fecha) &&
+        runCatching { diaFormat().apply { isLenient = false }.parse(fecha) }.getOrNull() != null

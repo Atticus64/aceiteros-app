@@ -19,6 +19,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.aceiterosready.data.model.DetalleOrdenDto
 import com.example.aceiterosready.data.model.OrdenDto
+import com.example.aceiterosready.data.model.PresupuestoDto
 
 @Composable
 fun OrdenResumenCard(
@@ -159,5 +160,57 @@ fun DetalleOrdenItem(
 
             actions?.invoke()
         }
+    }
+}
+
+/**
+ * Presupuesto vigente de una orden. Con [mostrarLineas] lista cada concepto;
+ * [actions] permite añadir los botones propios de cada rol.
+ */
+@Composable
+fun PresupuestoCard(
+    presupuesto: PresupuestoDto?,
+    modifier: Modifier = Modifier,
+    mostrarLineas: Boolean = true,
+    actions: @Composable (() -> Unit)? = null,
+) {
+    SectionCard(title = "Presupuesto", modifier = modifier) {
+        if (presupuesto == null) {
+            Text(
+                text = "Todavía no se ha generado un presupuesto para esta orden.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            InfoRow("Versión", presupuesto.version.toString())
+            InfoRow("Estado", EstadosPresupuesto.label(presupuesto.estado))
+            if (mostrarLineas) {
+                presupuesto.lineas.forEach { linea ->
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = "${formatCantidad(linea.cantidad)} × ${linea.descripcion}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            text = formatMoney(linea.subtotal),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+                InfoRow("Subtotal", formatMoney(presupuesto.subtotal))
+                InfoRow("IVA", formatMoney(presupuesto.iva))
+            }
+            InfoRow("Total", formatMoney(presupuesto.total))
+            if (presupuesto.estado == EstadosPresupuesto.RECHAZADO) {
+                InfoRow("Motivo", presupuesto.motivoRechazo)
+                InfoRow("Acción", EstadosPresupuesto.accionLabel(presupuesto.accionRechazo))
+            }
+            if (presupuesto.resueltoEn != null) {
+                InfoRow("Resuelto", formatFecha(presupuesto.resueltoEn))
+            }
+        }
+        actions?.invoke()
     }
 }
