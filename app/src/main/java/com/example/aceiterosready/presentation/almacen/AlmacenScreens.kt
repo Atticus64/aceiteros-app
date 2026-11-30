@@ -22,6 +22,8 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,6 +39,7 @@ import com.example.aceiterosready.data.model.MovimientoInventarioDto
 import com.example.aceiterosready.data.model.RefaccionDto
 import com.example.aceiterosready.di.appViewModel
 import com.example.aceiterosready.presentation.common.ErrorState
+import com.example.aceiterosready.presentation.common.InlineMessage
 import com.example.aceiterosready.presentation.common.InfoRow
 import com.example.aceiterosready.presentation.common.ListState
 import com.example.aceiterosready.presentation.common.LoadingState
@@ -134,6 +137,17 @@ fun InventarioScreen(
                             refaccion = refaccion,
                             onClick = { onVer(refaccion.id) },
                         )
+                    }
+                    if (state.hasMore || state.loadingMore) {
+                        item {
+                            Button(
+                                onClick = vm::loadMore,
+                                enabled = !state.loadingMore,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(if (state.loadingMore) "Cargando…" else "Cargar más")
+                            }
+                        }
                     }
                 }
             }
@@ -266,6 +280,9 @@ fun RefaccionDetalleScreen(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                InlineMessage(state.message)
+                InlineMessage(state.error, isError = true)
+
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -288,6 +305,77 @@ fun RefaccionDetalleScreen(
                 }
 
                 StockSemaforo(stock = refaccion.stock, minimo = refaccion.stockMinimo)
+
+                Button(
+                    onClick = vm::abrirMovimiento,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("Registrar movimiento")
+                }
+
+                if (state.showMovimientoForm) {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Text(
+                                text = "Nuevo movimiento",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf("Entrada", "Salida", "Ajuste").forEach { tipo ->
+                                    FilterChip(
+                                        selected = state.movimientoTipo == tipo,
+                                        onClick = { vm.setMovimientoTipo(tipo) },
+                                        label = { Text(tipo) },
+                                    )
+                                }
+                            }
+                            if (state.movimientoTipo == "Ajuste") {
+                                OutlinedTextField(
+                                    value = state.movimientoStockNuevo,
+                                    onValueChange = vm::setMovimientoStockNuevo,
+                                    label = { Text("Nuevo stock") },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            } else {
+                                OutlinedTextField(
+                                    value = state.movimientoCantidad,
+                                    onValueChange = vm::setMovimientoCantidad,
+                                    label = { Text("Cantidad") },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                            OutlinedTextField(
+                                value = state.movimientoMotivo,
+                                onValueChange = vm::setMovimientoMotivo,
+                                label = { Text("Motivo") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            InlineMessage(state.movimientoFieldError, isError = true)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(
+                                    onClick = vm::guardarMovimiento,
+                                    enabled = !state.guardandoMovimiento,
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    Text(if (state.guardandoMovimiento) "Guardando…" else "Guardar")
+                                }
+                                OutlinedButton(
+                                    onClick = vm::cerrarMovimiento,
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    Text("Cancelar")
+                                }
+                            }
+                        }
+                    }
+                }
 
                 Button(
                     onClick = onVerMovimientos,
