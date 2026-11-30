@@ -3,6 +3,10 @@ package com.example.aceiterosready.presentation.navigation
 object Routes {
     const val HOME = "home"
     const val PERFIL = "perfil"
+    const val NOTIFICACIONES = "notificaciones"
+
+    const val TALLER_DETALLE = "talleres/{id}"
+    fun tallerDetalle(id: String) = "talleres/$id"
 
     const val ADMIN_USUARIOS = "admin/usuarios"
     const val ADMIN_USUARIO_NUEVO = "admin/usuarios/nuevo"
@@ -52,4 +56,15 @@ object Routes {
 
     const val ALMACEN_MOVIMIENTOS = "almacen/inventario/{id}/movimientos"
     fun almacenMovimientos(id: String) = "almacen/inventario/$id/movimientos"
+
+    const val CLIENTE_FACTURAS = "cliente/facturas"
+    const val CLIENTE_FACTURA_DETALLE = "cliente/facturas/{id}"
+    fun clienteFacturaDetalle(id: String) = "cliente/facturas/$id"
+
+    const val CITAS = "citas"
+    const val CITA_NUEVA = "citas/nueva"
+    const val CITA_DETALLE = "citas/{id}"
+    fun citaDetalle(id: String) = "citas/$id"
+
+    const val ADMIN_HORARIOS = "admin/horarios"
 }

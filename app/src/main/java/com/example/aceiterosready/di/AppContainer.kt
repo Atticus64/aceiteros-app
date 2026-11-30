@@ -10,7 +10,10 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.aceiterosready.data.auth.AuthRepository
 import com.example.aceiterosready.data.network.ApiClient
 import com.example.aceiterosready.data.repository.CatalogRepository
+import com.example.aceiterosready.data.repository.CitaRepository
+import com.example.aceiterosready.data.repository.NotificacionesRepository
 import com.example.aceiterosready.data.repository.OrdenRepository
+import com.example.aceiterosready.data.repository.PortalClienteRepository
 import com.example.aceiterosready.data.repository.UsuarioRepository
 import com.example.aceiterosready.data.session.SessionManager
 
@@ -21,6 +24,9 @@ class AppContainer(context: Context) {
     val usuarioRepository = UsuarioRepository(apiClient)
     val catalogRepository = CatalogRepository(apiClient)
     val ordenRepository = OrdenRepository(apiClient)
+    val notificacionesRepository = NotificacionesRepository(apiClient)
+    val citaRepository = CitaRepository(apiClient)
+    val portalClienteRepository = PortalClienteRepository(apiClient)
 }
 
 val LocalAppContainer = staticCompositionLocalOf<AppContainer> {

@@ -1,19 +1,26 @@
 package com.example.aceiterosready.presentation.navigation
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Inventory
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.filled.Store
@@ -23,16 +30,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationDrawerItem
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.DrawerValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -45,6 +56,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.aceiterosready.data.model.UserDto
+import com.example.aceiterosready.di.appViewModel
 import com.example.aceiterosready.presentation.admin.AdminUsuariosScreen
 import com.example.aceiterosready.presentation.admin.RefaccionFormScreen
 import com.example.aceiterosready.presentation.admin.RefaccionesAdminScreen
@@ -54,6 +66,12 @@ import com.example.aceiterosready.presentation.admin.UsuarioFormScreen
 import com.example.aceiterosready.presentation.almacen.InventarioScreen
 import com.example.aceiterosready.presentation.almacen.MovimientosScreen
 import com.example.aceiterosready.presentation.almacen.RefaccionDetalleScreen
+import com.example.aceiterosready.presentation.citas.CitaDetalleScreen
+import com.example.aceiterosready.presentation.citas.CitaFormScreen
+import com.example.aceiterosready.presentation.citas.CitasScreen
+import com.example.aceiterosready.presentation.citas.HorariosTallerScreen
+import com.example.aceiterosready.presentation.cliente.FacturaDetalleScreen
+import com.example.aceiterosready.presentation.cliente.FacturasScreen
 import com.example.aceiterosready.presentation.cliente.MiOrdenDetalleScreen
 import com.example.aceiterosready.presentation.cliente.MiVehiculoDetalleScreen
 import com.example.aceiterosready.presentation.cliente.MisOrdenesScreen
@@ -64,6 +82,8 @@ import com.example.aceiterosready.presentation.common.Roles
 import com.example.aceiterosready.presentation.home.HomeScreen
 import com.example.aceiterosready.presentation.mecanico.MecanicoOrdenesScreen
 import com.example.aceiterosready.presentation.mecanico.OrdenTrabajoScreen
+import com.example.aceiterosready.presentation.notificaciones.NotificacionesScreen
+import com.example.aceiterosready.presentation.notificaciones.NotificacionesViewModel
 import com.example.aceiterosready.presentation.perfil.PerfilScreen
 import com.example.aceiterosready.presentation.recepcion.ClienteFormScreen
 import com.example.aceiterosready.presentation.recepcion.ClientesScreen
@@ -72,6 +92,7 @@ import com.example.aceiterosready.presentation.recepcion.OrdenFormScreen
 import com.example.aceiterosready.presentation.recepcion.OrdenesScreen
 import com.example.aceiterosready.presentation.recepcion.VehiculoFormScreen
 import com.example.aceiterosready.presentation.recepcion.VehiculosScreen
+import com.example.aceiterosready.presentation.talleres.TallerDetalleScreen
 import com.example.aceiterosready.presentation.common.nombreCompleto
 import kotlinx.coroutines.launch
 
@@ -86,11 +107,14 @@ private fun menuFor(user: UserDto): List<MenuItem> = when (user.rol) {
         MenuItem(Routes.ADMIN_USUARIOS, "Usuarios", Icons.Filled.Group),
         MenuItem(Routes.ADMIN_SERVICIOS, "Servicios", Icons.Filled.Build),
         MenuItem(Routes.ADMIN_REFACCIONES, "Refacciones", Icons.Filled.Store),
+        MenuItem(Routes.CITAS, "Citas", Icons.Filled.Event),
+        MenuItem(Routes.ADMIN_HORARIOS, "Horarios", Icons.Filled.Schedule),
     )
     Roles.RECEPCIONISTA -> listOf(
         MenuItem(Routes.RECEPCION_CLIENTES, "Clientes", Icons.Filled.Person),
         MenuItem(Routes.RECEPCION_VEHICULOS, "Vehículos", Icons.Filled.DirectionsCar),
         MenuItem(Routes.RECEPCION_ORDENES, "Órdenes", Icons.Filled.Receipt),
+        MenuItem(Routes.CITAS, "Citas", Icons.Filled.Event),
     )
     Roles.MECANICO -> listOf(
         MenuItem(Routes.MECANICO_ORDENES, "Mis mantenimientos", Icons.Filled.Build),
@@ -101,6 +125,8 @@ private fun menuFor(user: UserDto): List<MenuItem> = when (user.rol) {
     Roles.CLIENTE -> listOf(
         MenuItem(Routes.CLIENTE_VEHICULOS, "Mis vehículos", Icons.Filled.DirectionsCar),
         MenuItem(Routes.CLIENTE_ORDENES, "Mis órdenes", Icons.Filled.Receipt),
+        MenuItem(Routes.CITAS, "Mis citas", Icons.Filled.Event),
+        MenuItem(Routes.CLIENTE_FACTURAS, "Mis facturas", Icons.Filled.Payments),
     )
     else -> emptyList()
 }
@@ -114,6 +140,12 @@ fun MainApp(
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     var showLogoutDialog by remember { mutableStateOf(false) }
+    val notificacionesVm: NotificacionesViewModel = appViewModel {
+        NotificacionesViewModel(it.notificacionesRepository)
+    }
+    val notificacionesState by notificacionesVm.state.collectAsState()
+
+    LaunchedEffect(Unit) { notificacionesVm.loadUnreadCount() }
 
     val openDrawer: () -> Unit = {
         scope.launch { drawerState.open() }
@@ -123,7 +155,13 @@ fun MainApp(
         scope.launch { drawerState.close() }
     }
 
-    val items = remember(user.rol) { menuFor(user) }
+    val items = remember(user.rol) {
+        menuFor(user) + MenuItem(
+            route = Routes.NOTIFICACIONES,
+            label = "Notificaciones",
+            icon = Icons.Filled.Notifications,
+        )
+    }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
@@ -175,7 +213,32 @@ fun MainApp(
 
                 items.forEach { item ->
                     NavigationDrawerItem(
-                        label = { Text(item.label) },
+                        label = {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(item.label)
+                                if (item.route == Routes.NOTIFICACIONES &&
+                                    notificacionesState.unreadCount > 0
+                                ) {
+                                    Surface(
+                                        color = MaterialTheme.colorScheme.primary,
+                                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                                        shape = RoundedCornerShape(8.dp),
+                                    ) {
+                                        Text(
+                                            text = notificacionesState.unreadCount.toString(),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            modifier = Modifier.padding(
+                                                horizontal = 6.dp,
+                                                vertical = 2.dp,
+                                            ),
+                                        )
+                                    }
+                                }
+                            }
+                        },
                         selected = currentRoute == item.route,
                         icon = { Icon(item.icon, contentDescription = null) },
                         onClick = { navigateFromMenu(item.route) },
@@ -217,6 +280,7 @@ fun MainApp(
                 navController = navController,
                 user = user,
                 onLogout = onLogout,
+                notificacionesViewModel = notificacionesVm,
             )
         }
     }
@@ -240,6 +304,7 @@ private fun AppNavHost(
     navController: NavHostController,
     user: UserDto,
     onLogout: () -> Unit,
+    notificacionesViewModel: NotificacionesViewModel,
 ) {
     NavHost(navController = navController, startDestination = Routes.HOME) {
         composable(Routes.HOME) {
@@ -255,6 +320,23 @@ private fun AppNavHost(
                 user = user,
                 onBack = { navController.popBackStack() },
                 onLogout = onLogout,
+            )
+        }
+
+        composable(Routes.NOTIFICACIONES) {
+            NotificacionesScreen(
+                viewModel = notificacionesViewModel,
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable(
+            route = Routes.TALLER_DETALLE,
+            arguments = listOf(navArgument("id") { type = NavType.StringType }),
+        ) { entry ->
+            TallerDetalleScreen(
+                tallerId = entry.arguments?.getString("id").orEmpty(),
+                onBack = { navController.popBackStack() },
             )
         }
 
@@ -450,8 +532,67 @@ private fun AppNavHost(
                 onVerOrden = { ordenId ->
                     navController.navigate(Routes.clienteOrdenDetalle(ordenId))
                 },
+                onVerFactura = { facturaId ->
+                    navController.navigate(Routes.clienteFacturaDetalle(facturaId))
+                },
             )
         }
+        composable(Routes.CLIENTE_FACTURAS) {
+            FacturasScreen(
+                onVer = { id -> navController.navigate(Routes.clienteFacturaDetalle(id)) },
+            )
+        }
+        composable(
+            route = Routes.CLIENTE_FACTURA_DETALLE,
+            arguments = listOf(navArgument("id") { type = NavType.StringType }),
+        ) { entry ->
+            FacturaDetalleScreen(
+                facturaId = entry.arguments?.getString("id").orEmpty(),
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        // Citas
+        composable(Routes.CITAS) {
+            CitasScreen(
+                onNueva = { navController.navigate(Routes.CITA_NUEVA) },
+                onVer = { id -> navController.navigate(Routes.citaDetalle(id)) },
+            )
+        }
+        composable(Routes.CITA_NUEVA) {
+            CitaFormScreen(
+                user = user,
+                onBack = { navController.popBackStack() },
+                onCreada = { id ->
+                    navController.navigate(Routes.citaDetalle(id)) {
+                        popUpTo(Routes.CITA_NUEVA) { inclusive = true }
+                    }
+                },
+            )
+        }
+        composable(
+            route = Routes.CITA_DETALLE,
+            arguments = listOf(navArgument("id") { type = NavType.StringType }),
+        ) { entry ->
+            CitaDetalleScreen(
+                citaId = entry.arguments?.getString("id").orEmpty(),
+                user = user,
+                onBack = { navController.popBackStack() },
+                onVerOrden = { ordenId ->
+                    navController.navigate(
+                        if (user.rol == Roles.CLIENTE) {
+                            Routes.clienteOrdenDetalle(ordenId)
+                        } else {
+                            Routes.recepcionOrdenDetalle(ordenId)
+                        },
+                    )
+                },
+            )
+        }
+        composable(Routes.ADMIN_HORARIOS) {
+            HorariosTallerScreen(user = user)
+        }
+
         composable(Routes.CLIENTE_ORDENES) {
             MisOrdenesScreen(
                 onVer = { id ->
