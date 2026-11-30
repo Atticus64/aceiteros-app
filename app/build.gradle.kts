@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -20,8 +22,17 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        val apiBaseUrl = (project.findProperty("API_BASE_URL") as String?)
-            ?: "http://192.168.100.100:3000/api/v1/"
+        val localProperties = Properties().apply {
+            rootProject.file("local.properties").takeIf { it.exists() }
+                ?.inputStream()?.use(::load)
+        }
+
+        // Precedencia: override de Gradle > variable de entorno > local.properties > default.
+        val apiBaseUrl = (project.findProperty("API_BASE_URL") as String?)?.takeIf { it.isNotBlank() }
+            ?: System.getenv("API_BASE_URL")?.takeIf { it.isNotBlank() }
+            ?: localProperties.getProperty("api.base.url")?.takeIf { it.isNotBlank() }
+            ?: "http://192.168.58.193:3000/api/v1/"
+        // Otra IP usada en el equipo: http://192.168.100.100:3000/api/v1/
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
     }
 
