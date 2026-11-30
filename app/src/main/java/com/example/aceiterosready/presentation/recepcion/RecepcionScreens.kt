@@ -28,6 +28,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -46,7 +47,10 @@ import androidx.compose.ui.unit.dp
 import com.example.aceiterosready.data.model.ClienteDto
 import com.example.aceiterosready.data.model.VehiculoDto
 import com.example.aceiterosready.di.appViewModel
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import com.example.aceiterosready.presentation.common.ConfirmDialog
+import com.example.aceiterosready.presentation.common.PresupuestoCard
 import com.example.aceiterosready.presentation.common.DetalleOrdenItem
 import com.example.aceiterosready.presentation.common.EstadoOrdenChip
 import com.example.aceiterosready.presentation.common.EstadosOrden
@@ -566,7 +570,33 @@ fun VehiculoFormScreen(
                     Text("Guardar")
                 }
             }
+
+            if (state.editando) {
+                OutlinedButton(
+                    onClick = vm::pedirBaja,
+                    enabled = !state.desactivando,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        if (state.desactivando) {
+                            "Dando de baja…"
+                        } else {
+                            "Dar de baja vehículo"
+                        },
+                    )
+                }
+            }
         }
+    }
+
+    if (state.confirmarBaja) {
+        ConfirmDialog(
+            title = "Dar de baja vehículo",
+            text = "El vehículo dejará de estar disponible. Esta acción no se puede deshacer.",
+            confirmText = "Dar de baja",
+            onConfirm = vm::darDeBaja,
+            onDismiss = vm::cancelarBaja,
+        )
     }
 }
 
@@ -600,6 +630,16 @@ fun OrdenesScreen(
                 .fillMaxSize()
                 .padding(padding),
         ) {
+            OutlinedTextField(
+                value = state.query,
+                onValueChange = vm::onQueryChange,
+                label = { Text("Buscar por folio") },
+                singleLine = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -643,6 +683,17 @@ fun OrdenesScreen(
                             orden = orden,
                             onClick = { onVer(orden.id) },
                         )
+                    }
+                    if (state.hasMore || state.loadingMore) {
+                        item {
+                            Button(
+                                onClick = vm::loadMore,
+                                enabled = !state.loadingMore,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(if (state.loadingMore) "Cargando…" else "Cargar más")
+                            }
+                        }
                     }
                 }
             }
@@ -719,6 +770,27 @@ fun OrdenFormScreen(
                     isError = true,
                 )
             }
+
+            OutlinedTextField(
+                value = state.kilometraje,
+                onValueChange = vm::setKilometraje,
+                label = { Text("Kilometraje de ingreso") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                isError = state.fieldErrors.containsKey("kilometraje"),
+                supportingText = state.fieldErrors["kilometraje"]?.let { { Text(it) } },
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            OutlinedTextField(
+                value = state.fechaEstimadaEntrega,
+                onValueChange = vm::setFechaEstimada,
+                label = { Text("Entrega estimada (AAAA-MM-DD, opcional)") },
+                singleLine = true,
+                isError = state.fieldErrors.containsKey("fechaEstimadaEntrega"),
+                supportingText = state.fieldErrors["fechaEstimadaEntrega"]?.let { { Text(it) } },
+                modifier = Modifier.fillMaxWidth(),
+            )
 
             OutlinedTextField(
                 value = state.diagnostico,
@@ -809,7 +881,9 @@ fun OrdenDetalleScreen(
                         InfoRow("Mecánico", orden.mecanico?.nombreCompleto() ?: "Sin asignar")
                         InfoRow("Taller", orden.taller?.nombre)
                         InfoRow("Recepción", formatFecha(orden.fechaRecepcion))
+                        InfoRow("Entrega estimada", formatFecha(orden.fechaEstimadaEntrega))
                         InfoRow("Entrega", formatFecha(orden.fechaEntrega))
+                        InfoRow("Kilometraje", orden.kilometrajeIngreso?.let { "$it km" })
                         InfoRow("Diagnóstico", orden.diagnostico)
                         InfoRow("Total", formatMoney(orden.total))
                         if (orden.confirmacionCanal != null) {
@@ -848,6 +922,8 @@ fun OrdenDetalleScreen(
                         DetalleOrdenItem(detalle = detalle)
                     }
                 }
+
+                PresupuestoCard(presupuesto = state.presupuesto, mostrarLineas = false)
 
                 if (orden.estado == EstadosOrden.LISTO_ENTREGA) {
                     Button(

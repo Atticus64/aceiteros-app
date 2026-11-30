@@ -8,6 +8,7 @@ import com.example.aceiterosready.data.model.CreateOrdenRequest
 import com.example.aceiterosready.data.model.CreateVehiculoRequest
 import com.example.aceiterosready.data.model.DetalleOrdenDto
 import com.example.aceiterosready.data.model.OrdenDto
+import com.example.aceiterosready.data.model.PresupuestoDto
 import com.example.aceiterosready.data.model.UpdateClienteRequest
 import com.example.aceiterosready.data.model.UpdateOrdenRequest
 import com.example.aceiterosready.data.model.UpdateVehiculoRequest
@@ -18,6 +19,7 @@ import com.example.aceiterosready.data.network.userMessage
 import com.example.aceiterosready.data.repository.CatalogRepository
 import com.example.aceiterosready.data.repository.OrdenRepository
 import com.example.aceiterosready.data.repository.UsuarioRepository
+import com.example.aceiterosready.presentation.common.esFechaValida
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -351,6 +353,8 @@ data class VehiculoFormState(
     val fieldErrors: Map<String, String> = emptyMap(),
     val error: String? = null,
     val saved: Boolean = false,
+    val confirmarBaja: Boolean = false,
+    val desactivando: Boolean = false,
 ) {
     val editando: Boolean get() = vehiculoId != null
 }
@@ -476,12 +480,36 @@ class VehiculoFormViewModel(
             }
         }
     }
+
+    fun pedirBaja() = _state.update { it.copy(confirmarBaja = true) }
+    fun cancelarBaja() = _state.update { it.copy(confirmarBaja = false) }
+
+    fun darDeBaja() {
+        val id = _state.value.vehiculoId ?: return
+        viewModelScope.launch {
+            _state.update {
+                it.copy(desactivando = true, confirmarBaja = false, error = null)
+            }
+            when (val result = catalogRepository.deactivateVehiculo(id)) {
+                is ApiResult.Success -> _state.update {
+                    it.copy(desactivando = false, saved = true)
+                }
+                else -> _state.update {
+                    it.copy(desactivando = false, error = result.recepcionMessage())
+                }
+            }
+        }
+    }
 }
 
 data class OrdenesState(
     val loading: Boolean = true,
     val ordenes: List<OrdenDto> = emptyList(),
     val estado: String? = null,
+    val query: String = "",
+    val page: Int = 1,
+    val hasMore: Boolean = false,
+    val loadingMore: Boolean = false,
     val error: String? = null,
     val message: String? = null,
 )
@@ -493,6 +521,8 @@ class OrdenesViewModel(
     private val _state = MutableStateFlow(OrdenesState())
     val state: StateFlow<OrdenesState> = _state.asStateFlow()
 
+    private var searchJob: Job? = null
+
     init {
         load()
     }
@@ -500,11 +530,18 @@ class OrdenesViewModel(
     fun load() {
         viewModelScope.launch {
             _state.update { it.copy(loading = true, error = null) }
-            when (val result = ordenRepository.listOrdenes(
-                estado = _state.value.estado,
+            val current = _state.value
+            when (val result = ordenRepository.listOrdenesPaged(
+                estado = current.estado,
+                folio = current.query.trim().ifBlank { null },
             )) {
                 is ApiResult.Success -> _state.update {
-                    it.copy(loading = false, ordenes = result.data)
+                    it.copy(
+                        loading = false,
+                        ordenes = result.data.items,
+                        page = result.data.meta?.page ?: 1,
+                        hasMore = result.data.hasMore,
+                    )
                 }
                 else -> _state.update {
                     it.copy(loading = false, error = result.recepcionMessage())
@@ -513,9 +550,43 @@ class OrdenesViewModel(
         }
     }
 
+    fun loadMore() {
+        val current = _state.value
+        if (!current.hasMore || current.loadingMore) return
+        viewModelScope.launch {
+            _state.update { it.copy(loadingMore = true) }
+            when (val result = ordenRepository.listOrdenesPaged(
+                estado = current.estado,
+                folio = current.query.trim().ifBlank { null },
+                page = current.page + 1,
+            )) {
+                is ApiResult.Success -> _state.update {
+                    it.copy(
+                        loadingMore = false,
+                        ordenes = it.ordenes + result.data.items,
+                        page = result.data.meta?.page ?: it.page,
+                        hasMore = result.data.hasMore,
+                    )
+                }
+                else -> _state.update {
+                    it.copy(loadingMore = false, error = result.recepcionMessage())
+                }
+            }
+        }
+    }
+
     fun onEstadoChange(estado: String?) {
         _state.update { it.copy(estado = estado) }
         load()
+    }
+
+    fun onQueryChange(value: String) {
+        _state.update { it.copy(query = value) }
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch {
+            delay(350)
+            load()
+        }
     }
 
     fun clearMessage() = _state.update { it.copy(message = null) }
@@ -531,6 +602,8 @@ data class OrdenFormState(
     val clienteId: String? = null,
     val mecanicoId: String? = null,
     val diagnostico: String = "",
+    val kilometraje: String = "",
+    val fechaEstimadaEntrega: String = "",
     val fieldErrors: Map<String, String> = emptyMap(),
     val error: String? = null,
     val saved: Boolean = false,
@@ -581,6 +654,7 @@ class OrdenFormViewModel(
             it.copy(
                 vehiculoId = id,
                 clienteId = vehiculo?.clienteId ?: it.clienteId,
+                kilometraje = vehiculo?.kilometraje?.toString() ?: it.kilometraje,
             )
         }
     }
@@ -588,10 +662,21 @@ class OrdenFormViewModel(
     fun setCliente(id: String?) = _state.update { it.copy(clienteId = id) }
     fun setMecanico(id: String) = _state.update { it.copy(mecanicoId = id) }
     fun setDiagnostico(v: String) = _state.update { it.copy(diagnostico = v) }
+    fun setKilometraje(v: String) = _state.update { it.copy(kilometraje = v.filter(Char::isDigit)) }
+    fun setFechaEstimada(v: String) = _state.update { it.copy(fechaEstimadaEntrega = v.trim()) }
 
     fun save() {
         val current = _state.value
+        val kilometraje = current.kilometraje.toIntOrNull()
         val fieldErrors = buildMap {
+            if (kilometraje == null || kilometraje > 9_999_999) {
+                put("kilometraje", "Captura el kilometraje de ingreso.")
+            }
+            if (current.fechaEstimadaEntrega.isNotEmpty() &&
+                !esFechaValida(current.fechaEstimadaEntrega)
+            ) {
+                put("fechaEstimadaEntrega", "Usa el formato AAAA-MM-DD.")
+            }
             if (current.vehiculoId == null) {
                 put("vehiculoId", "Selecciona un vehículo.")
             }
@@ -610,6 +695,8 @@ class OrdenFormViewModel(
             when (val result = ordenRepository.createOrden(
                 CreateOrdenRequest(
                     vehiculoId = current.vehiculoId!!,
+                    kilometrajeIngreso = kilometraje!!,
+                    fechaEstimadaEntrega = current.fechaEstimadaEntrega.ifBlank { null },
                     mecanicoId = current.mecanicoId,
                     clienteId = current.clienteId,
                     diagnostico = current.diagnostico.trim().ifBlank { null },
@@ -631,6 +718,7 @@ data class OrdenDetalleState(
     val loading: Boolean = true,
     val orden: OrdenDto? = null,
     val detalles: List<DetalleOrdenDto> = emptyList(),
+    val presupuesto: PresupuestoDto? = null,
     val mecanicos: List<UserDto> = emptyList(),
     val saving: Boolean = false,
     val error: String? = null,
@@ -682,6 +770,11 @@ class OrdenDetalleViewModel(
             else -> _state.update {
                 it.copy(loading = false, detalles = emptyList())
             }
+        }
+
+        when (val presupuesto = ordenRepository.getPresupuesto(id)) {
+            is ApiResult.Success -> _state.update { it.copy(presupuesto = presupuesto.data) }
+            else -> Unit
         }
 
         when (val mecanicos = usuarioRepository.listMecanicos()) {
