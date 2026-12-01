@@ -616,3 +616,43 @@ fun PasswordField(
         modifier = modifier.fillMaxWidth(),
     )
 }
+
+/**
+ * Diálogo con un campo de texto (motivo o comentario). Con `required = false`
+ * el texto puede ir vacío.
+ */
+@Composable
+fun MotivoDialog(
+    title: String,
+    text: String? = null,
+    label: String = "Motivo",
+    confirmText: String = "Confirmar",
+    required: Boolean = true,
+    maxLength: Int = 500,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var value by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (text != null) Text(text, style = MaterialTheme.typography.bodyMedium)
+                androidx.compose.material3.OutlinedTextField(
+                    value = value,
+                    onValueChange = { if (it.length <= maxLength) value = it },
+                    label = { Text(label) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onConfirm(value.trim()) },
+                enabled = !required || value.isNotBlank(),
+            ) { Text(confirmText) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Volver") } },
+    )
+}

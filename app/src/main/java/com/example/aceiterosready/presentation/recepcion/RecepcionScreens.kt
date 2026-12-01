@@ -42,6 +42,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.example.aceiterosready.presentation.common.MotivoDialog
+import com.example.aceiterosready.presentation.common.SectionCard
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -832,6 +834,7 @@ fun OrdenDetalleScreen(
     }
     val state by vm.state.collectAsState()
     var showConfirmarEntrega by remember { mutableStateOf(false) }
+    var resolverCancelacion by remember { mutableStateOf<Boolean?>(null) }
 
     LaunchedEffect(ordenId) { vm.load(ordenId) }
 
@@ -865,6 +868,28 @@ fun OrdenDetalleScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 InlineMessage(state.message)
+
+                state.solicitudPendiente?.let { solicitud ->
+                    SectionCard(title = "Cancelación solicitada") {
+                        Text(
+                            "El mecánico pidió cancelar esta orden el ${formatFecha(solicitud.createdAt)}:",
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Text("\u201C${solicitud.motivo}\u201D", style = MaterialTheme.typography.bodyMedium)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(
+                                onClick = { resolverCancelacion = false },
+                                enabled = !state.saving,
+                                modifier = Modifier.weight(1f),
+                            ) { Text("Rechazar") }
+                            Button(
+                                onClick = { resolverCancelacion = true },
+                                enabled = !state.saving,
+                                modifier = Modifier.weight(1f),
+                            ) { Text("Aceptar") }
+                        }
+                    }
+                }
 
                 AppCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
@@ -969,6 +994,25 @@ fun OrdenDetalleScreen(
                 }
             }
         }
+    }
+
+    resolverCancelacion?.let { aceptar ->
+        MotivoDialog(
+            title = if (aceptar) "Cancelar orden" else "Rechazar solicitud",
+            text = if (aceptar) {
+                "La orden pasará a Cancelado y se devolverá el inventario."
+            } else {
+                "La orden sigue su curso y el mecánico verá tu comentario."
+            },
+            label = "Comentario (opcional)",
+            confirmText = if (aceptar) "Aceptar y cancelar" else "Rechazar",
+            required = false,
+            onConfirm = { comentario ->
+                vm.resolverCancelacion(aceptar, comentario)
+                resolverCancelacion = null
+            },
+            onDismiss = { resolverCancelacion = null },
+        )
     }
 
     if (showConfirmarEntrega) {

@@ -38,6 +38,14 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.example.aceiterosready.presentation.common.MotivoDialog
+import com.example.aceiterosready.presentation.common.EstadosSolicitudCancelacion
+import com.example.aceiterosready.presentation.common.SectionCard
+import com.example.aceiterosready.data.model.SolicitudCancelacionDto
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.aceiterosready.di.appViewModel
@@ -156,6 +164,7 @@ fun OrdenTrabajoScreen(
         OrdenTrabajoViewModel(it.ordenRepository, it.catalogRepository)
     }
     val state by vm.state.collectAsState()
+    var showSolicitarCancelacion by remember { mutableStateOf(false) }
 
     LaunchedEffect(ordenId) { vm.load(ordenId) }
 
@@ -360,10 +369,31 @@ fun OrdenTrabajoScreen(
                         }
                     }
 
+                    if (!cerrada) {
+                        CancelacionCard(
+                            solicitud = state.solicitudCancelacion,
+                            saving = state.saving,
+                            onSolicitar = { showSolicitarCancelacion = true },
+                        )
+                    }
+
                     Spacer(Modifier.height(24.dp))
                 }
             }
         }
+    }
+
+    if (showSolicitarCancelacion) {
+        MotivoDialog(
+            title = "Solicitar cancelación",
+            text = "Recepción revisará la solicitud. Si la acepta, la orden se cancela y se devuelve el inventario.",
+            confirmText = "Enviar solicitud",
+            onConfirm = { motivo ->
+                vm.solicitarCancelacion(motivo)
+                showSolicitarCancelacion = false
+            },
+            onDismiss = { showSolicitarCancelacion = false },
+        )
     }
 
     state.detalleForm?.let { form ->
@@ -481,3 +511,39 @@ fun OrdenTrabajoScreen(
         )
     }
 }
+
+@Composable
+private fun CancelacionCard(
+    solicitud: SolicitudCancelacionDto?,
+    saving: Boolean,
+    onSolicitar: () -> Unit,
+) {
+    SectionCard(title = "Cancelación") {
+        when (solicitud?.estado) {
+            EstadosSolicitudCancelacion.PENDIENTE -> InlineMessage(
+                "Solicitud enviada el ${formatFecha(solicitud.createdAt)}: \"${solicitud.motivo}\". " +
+                    "Esperando respuesta de recepción.",
+            )
+            EstadosSolicitudCancelacion.RECHAZADA -> InlineMessage(
+                "Recepción rechazó la última solicitud" +
+                    (solicitud.resolucionComentario?.let { ": $it" } ?: "."),
+                isError = true,
+            )
+            else -> Text(
+                "Si la orden no puede continuar, solicita a recepción que la cancele.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (solicitud?.estado != EstadosSolicitudCancelacion.PENDIENTE) {
+            OutlinedButton(
+                onClick = onSolicitar,
+                enabled = !saving,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("Solicitar cancelación", color = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
+}
+

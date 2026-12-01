@@ -8,7 +8,10 @@ import com.example.aceiterosready.data.model.OrdenDto
 import com.example.aceiterosready.data.model.OrdenMensajeDto
 import com.example.aceiterosready.data.model.PresupuestoDto
 import com.example.aceiterosready.data.model.RechazarPresupuestoRequest
+import com.example.aceiterosready.data.model.ResolverCancelacionRequest
 import com.example.aceiterosready.data.model.SeguimientoOrdenDto
+import com.example.aceiterosready.data.model.SolicitarCancelacionRequest
+import com.example.aceiterosready.data.model.SolicitudCancelacionDto
 import com.example.aceiterosready.data.model.UpdateDetalleRequest
 import com.example.aceiterosready.data.model.UpdateOrdenRequest
 import com.example.aceiterosready.data.network.ApiClient
@@ -159,4 +162,43 @@ class OrdenRepository(
         apiClient.authenticatedCall { bearer ->
             apiClient.api.marcarMensajeLeido(bearer, ordenId, mensajeId)
         }
+
+    suspend fun listSolicitudesCancelacion(
+        estado: String? = null,
+        page: Int = 1,
+        limit: Int = 20,
+    ): ApiResult<PagedData<SolicitudCancelacionDto>> = apiClient.authenticatedPagedCall { bearer ->
+        apiClient.api.listSolicitudesCancelacion(bearer, page = page, limit = limit, estado = estado)
+    }
+
+    /** Solicitud más reciente de la orden, o `Success(null)` si no hay ninguna. */
+    suspend fun ultimaSolicitudCancelacion(ordenId: String): ApiResult<SolicitudCancelacionDto?> =
+        when (val result = apiClient.authenticatedCall { bearer ->
+            apiClient.api.listSolicitudesCancelacion(bearer, limit = 100, ordenId = ordenId)
+        }) {
+            is ApiResult.Success -> ApiResult.Success(result.data.maxByOrNull { it.createdAt })
+            is ApiResult.HttpError -> result
+            is ApiResult.NetworkError -> result
+            is ApiResult.Unexpected -> result
+        }
+
+    suspend fun solicitarCancelacion(ordenId: String, motivo: String): ApiResult<SolicitudCancelacionDto> =
+        apiClient.authenticatedCall { bearer ->
+            apiClient.api.solicitarCancelacion(bearer, ordenId, SolicitarCancelacionRequest(motivo.trim()))
+        }
+
+    suspend fun resolverCancelacion(
+        solicitudId: String,
+        aceptar: Boolean,
+        comentario: String?,
+    ): ApiResult<SolicitudCancelacionDto> = apiClient.authenticatedCall { bearer ->
+        apiClient.api.resolverCancelacion(
+            bearer,
+            solicitudId,
+            ResolverCancelacionRequest(
+                decision = if (aceptar) "Aceptar" else "Rechazar",
+                comentario = comentario?.trim()?.takeIf { it.isNotEmpty() },
+            ),
+        )
+    }
 }

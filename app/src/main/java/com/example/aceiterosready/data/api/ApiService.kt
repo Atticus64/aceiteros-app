@@ -19,6 +19,9 @@ import com.example.aceiterosready.data.model.ResumenPortalDto
 import com.example.aceiterosready.data.model.ClienteDto
 import com.example.aceiterosready.data.model.CancelarVentaRequest
 import com.example.aceiterosready.data.model.CreateClienteRequest
+import com.example.aceiterosready.data.model.ResolverCancelacionRequest
+import com.example.aceiterosready.data.model.SolicitarCancelacionRequest
+import com.example.aceiterosready.data.model.SolicitudCancelacionDto
 import com.example.aceiterosready.data.model.CreateVentaRequest
 import com.example.aceiterosready.data.model.RegistrarPagoRequest
 import com.example.aceiterosready.data.model.VentaDto
@@ -528,6 +531,32 @@ interface ApiService {
         @Path("id") id: String,
         @Body body: CancelarVentaRequest,
     ): Response<ApiEnvelope<VentaDto>>
+
+    // ---------- Solicitudes de cancelación ----------
+
+    @GET("ordenes/solicitudes-cancelacion")
+    suspend fun listSolicitudesCancelacion(
+        @Header("Authorization") bearer: String,
+        @Query("page") page: Int = 1,
+        @Query("limit") limit: Int = 20,
+        @Query("estado") estado: String? = null,
+        @Query("ordenId") ordenId: String? = null,
+    ): Response<ApiEnvelope<List<SolicitudCancelacionDto>>>
+
+    @POST("ordenes/{id}/solicitud-cancelacion")
+    suspend fun solicitarCancelacion(
+        @Header("Authorization") bearer: String,
+        @Path("id") ordenId: String,
+        @Body body: SolicitarCancelacionRequest,
+    ): Response<ApiEnvelope<SolicitudCancelacionDto>>
+
+    /** Ojo: `{id}` es el id de la solicitud, no el de la orden. */
+    @POST("ordenes/{id}/solicitud-cancelacion/resolver")
+    suspend fun resolverCancelacion(
+        @Header("Authorization") bearer: String,
+        @Path("id") solicitudId: String,
+        @Body body: ResolverCancelacionRequest,
+    ): Response<ApiEnvelope<SolicitudCancelacionDto>>
 
     // ---------- Citas ----------
 

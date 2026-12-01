@@ -81,6 +81,7 @@ import com.example.aceiterosready.presentation.recepcion.OrdenFormScreen
 import com.example.aceiterosready.presentation.recepcion.OrdenesScreen
 import com.example.aceiterosready.presentation.recepcion.VehiculoFormScreen
 import com.example.aceiterosready.presentation.recepcion.VehiculosScreen
+import com.example.aceiterosready.presentation.cancelaciones.SolicitudesCancelacionScreen
 import com.example.aceiterosready.presentation.seguimiento.SeguimientoScreen
 import com.example.aceiterosready.presentation.ventas.NuevaVentaScreen
 import com.example.aceiterosready.presentation.ventas.VentaDetalleScreen
@@ -104,6 +105,7 @@ private fun menuFor(user: UserDto): List<MenuItem> = when (user.rol) {
         MenuItem(Routes.CITAS, "Citas", AppIcons.citas, AppIcons.citasActive),
         MenuItem(Routes.ADMIN_HORARIOS, "Horarios", AppIcons.horarios, AppIcons.horariosActive),
         MenuItem(Routes.VENTAS, "Ventas", AppIcons.facturas, AppIcons.facturasActive),
+        MenuItem(Routes.CANCELACIONES, "Cancelaciones", AppIcons.cancelaciones, AppIcons.cancelacionesActive),
     )
     Roles.RECEPCIONISTA -> listOf(
         MenuItem(Routes.RECEPCION_CLIENTES, "Clientes", AppIcons.clientes, AppIcons.clientesActive),
@@ -111,6 +113,7 @@ private fun menuFor(user: UserDto): List<MenuItem> = when (user.rol) {
         MenuItem(Routes.RECEPCION_ORDENES, "Órdenes", AppIcons.ordenes, AppIcons.ordenesActive),
         MenuItem(Routes.CITAS, "Citas", AppIcons.citas, AppIcons.citasActive),
         MenuItem(Routes.VENTAS, "Ventas", AppIcons.facturas, AppIcons.facturasActive),
+        MenuItem(Routes.CANCELACIONES, "Cancelaciones", AppIcons.cancelaciones, AppIcons.cancelacionesActive),
     )
     Roles.MECANICO -> listOf(
         MenuItem(
@@ -375,6 +378,12 @@ private fun AppNavHost(
                 ordenId = entry.arguments?.getString("id").orEmpty(),
                 user = user,
                 onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable(Routes.CANCELACIONES) {
+            SolicitudesCancelacionScreen(
+                onVerOrden = { id -> navController.navigate(Routes.recepcionOrdenDetalle(id)) },
             )
         }
 

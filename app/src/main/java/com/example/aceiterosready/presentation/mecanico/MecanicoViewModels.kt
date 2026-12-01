@@ -8,6 +8,7 @@ import com.example.aceiterosready.data.model.OrdenDto
 import com.example.aceiterosready.data.model.PresupuestoDto
 import com.example.aceiterosready.data.model.RefaccionDto
 import com.example.aceiterosready.data.model.ServicioDto
+import com.example.aceiterosready.data.model.SolicitudCancelacionDto
 import com.example.aceiterosready.data.model.UpdateDetalleRequest
 import com.example.aceiterosready.data.model.UpdateOrdenRequest
 import com.example.aceiterosready.data.network.ApiResult
@@ -85,6 +86,8 @@ data class OrdenTrabajoState(
     val saving: Boolean = false,
     val detalleForm: DetalleFormState? = null,
     val detalleAEliminar: DetalleOrdenDto? = null,
+    /** Última solicitud de cancelación de la orden (si existe). */
+    val solicitudCancelacion: SolicitudCancelacionDto? = null,
     val error: String? = null,
     val message: String? = null,
 ) {
@@ -136,6 +139,28 @@ class OrdenTrabajoViewModel(
                 it.copy(orden = result.data, diagnostico = result.data.diagnostico.orEmpty())
             }
             else -> _state.update { it.copy(error = result.mecanicoMessage()) }
+        }
+        when (val solicitud = ordenRepository.ultimaSolicitudCancelacion(id)) {
+            is ApiResult.Success -> _state.update { it.copy(solicitudCancelacion = solicitud.data) }
+            else -> Unit
+        }
+    }
+
+    fun solicitarCancelacion(motivo: String) {
+        val id = ordenId ?: return
+        if (_state.value.saving || motivo.isBlank()) return
+        viewModelScope.launch {
+            _state.update { it.copy(saving = true, message = null) }
+            when (val result = ordenRepository.solicitarCancelacion(id, motivo)) {
+                is ApiResult.Success -> _state.update {
+                    it.copy(
+                        saving = false,
+                        solicitudCancelacion = result.data,
+                        message = "Solicitud de cancelación enviada a recepción.",
+                    )
+                }
+                else -> _state.update { it.copy(saving = false, message = result.mecanicoMessage()) }
+            }
         }
     }
 

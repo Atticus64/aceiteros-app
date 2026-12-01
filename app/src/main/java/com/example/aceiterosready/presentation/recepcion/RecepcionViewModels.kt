@@ -12,9 +12,11 @@ import com.example.aceiterosready.data.model.PresupuestoDto
 import com.example.aceiterosready.data.model.UpdateClienteRequest
 import com.example.aceiterosready.data.model.UpdateOrdenRequest
 import com.example.aceiterosready.data.model.UpdateVehiculoRequest
+import com.example.aceiterosready.data.model.SolicitudCancelacionDto
 import com.example.aceiterosready.data.model.UserDto
 import com.example.aceiterosready.data.model.VentaDto
 import com.example.aceiterosready.presentation.common.EstadosOrden
+import com.example.aceiterosready.presentation.common.EstadosSolicitudCancelacion
 import com.example.aceiterosready.data.model.VehiculoDto
 import com.example.aceiterosready.data.network.ApiResult
 import com.example.aceiterosready.data.network.userMessage
@@ -725,6 +727,8 @@ data class OrdenDetalleState(
     val mecanicos: List<UserDto> = emptyList(),
     /** Venta de la orden ya entregada; `null` si aún no se genera. */
     val venta: VentaDto? = null,
+    /** Solicitud de cancelación pendiente del mecánico, si la hay. */
+    val solicitudPendiente: SolicitudCancelacionDto? = null,
     val saving: Boolean = false,
     val error: String? = null,
     val message: String? = null,
@@ -788,6 +792,16 @@ class OrdenDetalleViewModel(
             else -> Unit
         }
 
+        when (val solicitud = ordenRepository.ultimaSolicitudCancelacion(id)) {
+            is ApiResult.Success -> _state.update {
+                it.copy(
+                    solicitudPendiente = solicitud.data
+                        ?.takeIf { s -> s.estado == EstadosSolicitudCancelacion.PENDIENTE },
+                )
+            }
+            else -> Unit
+        }
+
         if (_state.value.orden?.estado == EstadosOrden.ENTREGADO) {
             when (val venta = ventaRepository.findByOrden(id)) {
                 is ApiResult.Success -> _state.update { it.copy(venta = venta.data) }
@@ -796,6 +810,27 @@ class OrdenDetalleViewModel(
         }
 
         _state.update { it.copy(loading = false) }
+    }
+
+    fun resolverCancelacion(aceptar: Boolean, comentario: String) {
+        val solicitud = _state.value.solicitudPendiente ?: return
+        if (_state.value.saving) return
+        viewModelScope.launch {
+            _state.update { it.copy(saving = true, message = null) }
+            when (val result = ordenRepository.resolverCancelacion(solicitud.id, aceptar, comentario)) {
+                is ApiResult.Success -> {
+                    _state.update {
+                        it.copy(
+                            saving = false,
+                            solicitudPendiente = null,
+                            message = if (aceptar) "Orden cancelada." else "Solicitud rechazada.",
+                        )
+                    }
+                    refreshInternal()
+                }
+                else -> _state.update { it.copy(saving = false, message = result.recepcionMessage()) }
+            }
+        }
     }
 
     /** Genera la venta (pendiente de pago) con las líneas de la orden entregada. */

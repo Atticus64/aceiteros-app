@@ -67,6 +67,7 @@ object Routes {
     fun citaDetalle(id: String) = "citas/$id"
 
     const val ADMIN_HORARIOS = "admin/horarios"
+    const val CANCELACIONES = "cancelaciones"
     const val VENTAS = "ventas"
     const val VENTA_NUEVA = "ventas/nueva"
     const val VENTA_DETALLE = "ventas/{id}"

@@ -720,3 +720,34 @@ data class CancelarVentaRequest(
     val motivo: String,
 )
 
+// ---------- Solicitudes de cancelación de órdenes ----------
+
+data class SolicitudOrdenInfoDto(
+    val id: String,
+    val folio: String,
+    val tallerId: String,
+    val estado: String,
+)
+
+data class SolicitudCancelacionDto(
+    val id: String,
+    val ordenId: String,
+    val solicitadoPorId: String,
+    val motivo: String,
+    val estado: String,
+    val resueltoPorId: String? = null,
+    val resolucionComentario: String? = null,
+    val resueltaEn: String? = null,
+    val createdAt: String,
+    val orden: SolicitudOrdenInfoDto? = null,
+)
+
+data class SolicitarCancelacionRequest(
+    val motivo: String,
+)
+
+/** `decision`: `Aceptar` (cancela la orden y libera stock) o `Rechazar`. */
+data class ResolverCancelacionRequest(
+    val decision: String,
+    val comentario: String? = null,
+)

@@ -201,3 +201,11 @@ fun sumarDias(fecha: String, dias: Int): String {
 fun esFechaValida(fecha: String): Boolean =
     Regex("""\d{4}-\d{2}-\d{2}""").matches(fecha) &&
         runCatching { diaFormat().apply { isLenient = false }.parse(fecha) }.getOrNull() != null
+
+object EstadosSolicitudCancelacion {
+    const val PENDIENTE = "Pendiente"
+    const val ACEPTADA = "Aceptada"
+    const val RECHAZADA = "Rechazada"
+
+    val TODOS = listOf(PENDIENTE, ACEPTADA, RECHAZADA)
+}

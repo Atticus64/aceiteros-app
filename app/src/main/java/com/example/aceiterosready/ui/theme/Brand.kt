@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.automirrored.outlined.Logout
@@ -220,6 +222,9 @@ fun BrandLockup(
  * dispersar iconos genéricos por las pantallas y facilita cambiarlos después.
  */
 object AppIcons {
+    val cancelaciones: ImageVector = Icons.Outlined.Block
+    val cancelacionesActive: ImageVector = Icons.Filled.Block
+
     val inicio: ImageVector = Icons.Outlined.Speed
     val inicioActive: ImageVector = Icons.Filled.Speed
 
