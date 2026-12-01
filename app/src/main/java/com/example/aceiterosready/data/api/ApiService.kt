@@ -17,7 +17,11 @@ import com.example.aceiterosready.data.model.ReplaceHorariosRequest
 import com.example.aceiterosready.data.model.ReprogramarCitaRequest
 import com.example.aceiterosready.data.model.ResumenPortalDto
 import com.example.aceiterosready.data.model.ClienteDto
+import com.example.aceiterosready.data.model.CancelarVentaRequest
 import com.example.aceiterosready.data.model.CreateClienteRequest
+import com.example.aceiterosready.data.model.CreateVentaRequest
+import com.example.aceiterosready.data.model.RegistrarPagoRequest
+import com.example.aceiterosready.data.model.VentaDto
 import com.example.aceiterosready.data.model.CreateMensajeRequest
 import com.example.aceiterosready.data.model.OrdenMensajeDto
 import com.example.aceiterosready.data.model.SeguimientoOrdenDto
@@ -486,6 +490,44 @@ interface ApiService {
         @Path("id") ordenId: String,
         @Path("mensajeId") mensajeId: String,
     ): Response<ApiEnvelope<OrdenMensajeDto>>
+
+    // ---------- Ventas ----------
+
+    @GET("ventas")
+    suspend fun listVentas(
+        @Header("Authorization") bearer: String,
+        @Query("page") page: Int = 1,
+        @Query("limit") limit: Int = 20,
+        @Query("estado") estado: String? = null,
+        @Query("ordenId") ordenId: String? = null,
+        @Query("folio") folio: String? = null,
+    ): Response<ApiEnvelope<List<VentaDto>>>
+
+    @GET("ventas/{id}")
+    suspend fun getVenta(
+        @Header("Authorization") bearer: String,
+        @Path("id") id: String,
+    ): Response<ApiEnvelope<VentaDto>>
+
+    @POST("ventas")
+    suspend fun createVenta(
+        @Header("Authorization") bearer: String,
+        @Body body: CreateVentaRequest,
+    ): Response<ApiEnvelope<VentaDto>>
+
+    @PATCH("ventas/{id}/pago")
+    suspend fun registrarPago(
+        @Header("Authorization") bearer: String,
+        @Path("id") id: String,
+        @Body body: RegistrarPagoRequest,
+    ): Response<ApiEnvelope<VentaDto>>
+
+    @POST("ventas/{id}/cancelar")
+    suspend fun cancelarVenta(
+        @Header("Authorization") bearer: String,
+        @Path("id") id: String,
+        @Body body: CancelarVentaRequest,
+    ): Response<ApiEnvelope<VentaDto>>
 
     // ---------- Citas ----------
 

@@ -82,6 +82,8 @@ import com.example.aceiterosready.presentation.recepcion.OrdenesScreen
 import com.example.aceiterosready.presentation.recepcion.VehiculoFormScreen
 import com.example.aceiterosready.presentation.recepcion.VehiculosScreen
 import com.example.aceiterosready.presentation.seguimiento.SeguimientoScreen
+import com.example.aceiterosready.presentation.ventas.VentaDetalleScreen
+import com.example.aceiterosready.presentation.ventas.VentasScreen
 import com.example.aceiterosready.presentation.talleres.TallerDetalleScreen
 import com.example.aceiterosready.presentation.common.nombreCompleto
 import kotlinx.coroutines.launch
@@ -100,12 +102,14 @@ private fun menuFor(user: UserDto): List<MenuItem> = when (user.rol) {
         MenuItem(Routes.ADMIN_REFACCIONES, "Refacciones", AppIcons.refacciones, AppIcons.refaccionesActive),
         MenuItem(Routes.CITAS, "Citas", AppIcons.citas, AppIcons.citasActive),
         MenuItem(Routes.ADMIN_HORARIOS, "Horarios", AppIcons.horarios, AppIcons.horariosActive),
+        MenuItem(Routes.VENTAS, "Ventas", AppIcons.facturas, AppIcons.facturasActive),
     )
     Roles.RECEPCIONISTA -> listOf(
         MenuItem(Routes.RECEPCION_CLIENTES, "Clientes", AppIcons.clientes, AppIcons.clientesActive),
         MenuItem(Routes.RECEPCION_VEHICULOS, "Vehículos", AppIcons.vehiculos, AppIcons.vehiculosActive),
         MenuItem(Routes.RECEPCION_ORDENES, "Órdenes", AppIcons.ordenes, AppIcons.ordenesActive),
         MenuItem(Routes.CITAS, "Citas", AppIcons.citas, AppIcons.citasActive),
+        MenuItem(Routes.VENTAS, "Ventas", AppIcons.facturas, AppIcons.facturasActive),
     )
     Roles.MECANICO -> listOf(
         MenuItem(
@@ -373,6 +377,22 @@ private fun AppNavHost(
             )
         }
 
+        composable(Routes.VENTAS) {
+            VentasScreen(
+                onVer = { id -> navController.navigate(Routes.ventaDetalle(id)) },
+            )
+        }
+
+        composable(
+            route = Routes.VENTA_DETALLE,
+            arguments = listOf(navArgument("id") { type = NavType.StringType }),
+        ) { entry ->
+            VentaDetalleScreen(
+                ventaId = entry.arguments?.getString("id").orEmpty(),
+                onBack = { navController.popBackStack() },
+            )
+        }
+
         composable(Routes.NOTIFICACIONES) {
             NotificacionesScreen(
                 viewModel = notificacionesViewModel,
@@ -548,6 +568,7 @@ private fun AppNavHost(
                         Routes.ordenSeguimiento(entry.arguments?.getString("id").orEmpty()),
                     )
                 },
+                onVerVenta = { ventaId -> navController.navigate(Routes.ventaDetalle(ventaId)) },
             )
         }
 

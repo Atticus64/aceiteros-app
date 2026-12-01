@@ -13,12 +13,15 @@ import com.example.aceiterosready.data.model.UpdateClienteRequest
 import com.example.aceiterosready.data.model.UpdateOrdenRequest
 import com.example.aceiterosready.data.model.UpdateVehiculoRequest
 import com.example.aceiterosready.data.model.UserDto
+import com.example.aceiterosready.data.model.VentaDto
+import com.example.aceiterosready.presentation.common.EstadosOrden
 import com.example.aceiterosready.data.model.VehiculoDto
 import com.example.aceiterosready.data.network.ApiResult
 import com.example.aceiterosready.data.network.userMessage
 import com.example.aceiterosready.data.repository.CatalogRepository
 import com.example.aceiterosready.data.repository.OrdenRepository
 import com.example.aceiterosready.data.repository.UsuarioRepository
+import com.example.aceiterosready.data.repository.VentaRepository
 import com.example.aceiterosready.presentation.common.esFechaValida
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -720,6 +723,8 @@ data class OrdenDetalleState(
     val detalles: List<DetalleOrdenDto> = emptyList(),
     val presupuesto: PresupuestoDto? = null,
     val mecanicos: List<UserDto> = emptyList(),
+    /** Venta de la orden ya entregada; `null` si aún no se genera. */
+    val venta: VentaDto? = null,
     val saving: Boolean = false,
     val error: String? = null,
     val message: String? = null,
@@ -728,6 +733,7 @@ data class OrdenDetalleState(
 class OrdenDetalleViewModel(
     private val ordenRepository: OrdenRepository,
     private val usuarioRepository: UsuarioRepository,
+    private val ventaRepository: VentaRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(OrdenDetalleState())
@@ -782,7 +788,32 @@ class OrdenDetalleViewModel(
             else -> Unit
         }
 
+        if (_state.value.orden?.estado == EstadosOrden.ENTREGADO) {
+            when (val venta = ventaRepository.findByOrden(id)) {
+                is ApiResult.Success -> _state.update { it.copy(venta = venta.data) }
+                else -> Unit
+            }
+        }
+
         _state.update { it.copy(loading = false) }
+    }
+
+    /** Genera la venta (pendiente de pago) con las líneas de la orden entregada. */
+    fun generarVenta(onCreated: (String) -> Unit) {
+        val orden = _state.value.orden ?: return
+        if (_state.value.saving) return
+        viewModelScope.launch {
+            _state.update { it.copy(saving = true, message = null) }
+            when (val result = ventaRepository.crearDesdeOrden(orden.id, orden.taller?.id)) {
+                is ApiResult.Success -> {
+                    _state.update { it.copy(saving = false, venta = result.data) }
+                    onCreated(result.data.id)
+                }
+                else -> _state.update {
+                    it.copy(saving = false, message = result.recepcionMessage())
+                }
+            }
+        }
     }
 
     fun asignarMecanico(mecanicoId: String) {

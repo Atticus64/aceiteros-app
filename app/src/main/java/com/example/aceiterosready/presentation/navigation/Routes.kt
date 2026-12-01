@@ -67,6 +67,9 @@ object Routes {
     fun citaDetalle(id: String) = "citas/$id"
 
     const val ADMIN_HORARIOS = "admin/horarios"
+    const val VENTAS = "ventas"
+    const val VENTA_DETALLE = "ventas/{id}"
+    fun ventaDetalle(id: String) = "ventas/$id"
     const val ORDEN_SEGUIMIENTO = "ordenes/{id}/seguimiento"
     fun ordenSeguimiento(id: String) = "ordenes/$id/seguimiento"
 }

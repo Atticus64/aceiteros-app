@@ -15,6 +15,7 @@ import com.example.aceiterosready.data.repository.NotificacionesRepository
 import com.example.aceiterosready.data.repository.OrdenRepository
 import com.example.aceiterosready.data.repository.PortalClienteRepository
 import com.example.aceiterosready.data.repository.UsuarioRepository
+import com.example.aceiterosready.data.repository.VentaRepository
 import com.example.aceiterosready.data.session.SessionManager
 
 class AppContainer(context: Context) {
@@ -27,6 +28,7 @@ class AppContainer(context: Context) {
     val notificacionesRepository = NotificacionesRepository(apiClient)
     val citaRepository = CitaRepository(apiClient)
     val portalClienteRepository = PortalClienteRepository(apiClient)
+    val ventaRepository = VentaRepository(apiClient)
 }
 
 val LocalAppContainer = staticCompositionLocalOf<AppContainer> {

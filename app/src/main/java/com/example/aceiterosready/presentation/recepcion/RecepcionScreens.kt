@@ -825,9 +825,10 @@ fun OrdenDetalleScreen(
     ordenId: String,
     onBack: () -> Unit,
     onSeguimiento: () -> Unit,
+    onVerVenta: (String) -> Unit,
 ) {
     val vm: OrdenDetalleViewModel = appViewModel {
-        OrdenDetalleViewModel(it.ordenRepository, it.usuarioRepository)
+        OrdenDetalleViewModel(it.ordenRepository, it.usuarioRepository, it.ventaRepository)
     }
     val state by vm.state.collectAsState()
     var showConfirmarEntrega by remember { mutableStateOf(false) }
@@ -929,6 +930,33 @@ fun OrdenDetalleScreen(
                 }
 
                 PresupuestoCard(presupuesto = state.presupuesto, mostrarLineas = false)
+
+                if (orden.estado == EstadosOrden.ENTREGADO) {
+                    SectionTitle("Cobro")
+                    val venta = state.venta
+                    if (venta == null) {
+                        Text(
+                            "La orden está entregada y aún no tiene venta.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Button(
+                            onClick = { vm.generarVenta(onVerVenta) },
+                            enabled = !state.saving,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text("Generar venta y cobrar ${formatMoney(orden.total)}")
+                        }
+                    } else {
+                        InfoRow("Venta", "${venta.folio} · ${venta.estado} · ${formatMoney(venta.total)}")
+                        OutlinedButton(
+                            onClick = { onVerVenta(venta.id) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text("Ver venta")
+                        }
+                    }
+                }
 
                 if (orden.estado == EstadosOrden.LISTO_ENTREGA) {
                     Button(

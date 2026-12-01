@@ -654,3 +654,69 @@ data class CreateMensajeRequest(
     val presupuestoVersion: Int? = null,
 )
 
+// ---------- Ventas (cobro) ----------
+
+data class VentaLineaDto(
+    val id: String,
+    val tipo: String,
+    val descripcion: String,
+    val cantidad: Double,
+    val precioUnitario: Double,
+    val subtotal: Double,
+    val cantidadDevuelta: Double = 0.0,
+)
+
+data class VentaDto(
+    val id: String,
+    val folio: String,
+    val ordenId: String? = null,
+    val clienteId: String? = null,
+    val tallerId: String,
+    val fecha: String,
+    val subtotal: Double,
+    val descuento: Double = 0.0,
+    val impuestos: Double = 0.0,
+    val total: Double,
+    val estado: String,
+    val metodoPago: String? = null,
+    val referenciaPago: String? = null,
+    val pagadaEn: String? = null,
+    val canceladaEn: String? = null,
+    val motivoCancelacion: String? = null,
+    val lineas: List<VentaLineaDto> = emptyList(),
+)
+
+/**
+ * Alta de venta. Con `ordenId` (orden `Entregado`) las líneas salen de la orden;
+ * sin orden es venta de mostrador y requiere `lineas`. Con `metodoPago` nace
+ * `Pagada`; sin él, `Pendiente`. Gson omite los `null`.
+ */
+data class CreateVentaRequest(
+    val ordenId: String? = null,
+    val tallerId: String? = null,
+    val clienteId: String? = null,
+    val metodoPago: String? = null,
+    val referenciaPago: String? = null,
+    val descuento: Double? = null,
+    val impuestos: Double? = null,
+    val lineas: List<LineaVentaRequest>? = null,
+)
+
+/** Línea de mostrador: `Refaccion` (precio del catálogo) o `Producto` (libre). */
+data class LineaVentaRequest(
+    val tipo: String,
+    val cantidad: Int,
+    val refaccionId: String? = null,
+    val descripcion: String? = null,
+    val precioUnitario: Double? = null,
+)
+
+data class RegistrarPagoRequest(
+    val metodoPago: String,
+    val referenciaPago: String? = null,
+)
+
+data class CancelarVentaRequest(
+    val motivo: String,
+)
+
