@@ -1,8 +1,10 @@
 package com.example.aceiterosready.presentation.common
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -18,7 +20,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -39,6 +40,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,19 +49,64 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.aceiterosready.ui.theme.AppIcons
+import com.example.aceiterosready.ui.theme.BrandMark
+import com.example.aceiterosready.ui.theme.BrandMonogram
+import com.example.aceiterosready.ui.theme.CardShape
+import com.example.aceiterosready.ui.theme.LocalBrandColors
 
 val LocalOpenDrawer = staticCompositionLocalOf<() -> Unit> { {} }
+
+/**
+ * Tarjeta base de la app: superficie industrial, borde de 1 dp y elevación baja.
+ * Unificar aquí evita que cada pantalla redefina radios, bordes y colores.
+ */
+@Composable
+fun AppCard(
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    colors: androidx.compose.material3.CardColors = CardDefaults.cardColors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+    ),
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    val elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    if (onClick != null) {
+        Card(
+            onClick = onClick,
+            modifier = modifier,
+            shape = CardShape,
+            colors = colors,
+            elevation = elevation,
+            border = border,
+            content = content,
+        )
+    } else {
+        Card(
+            modifier = modifier,
+            shape = CardShape,
+            colors = colors,
+            elevation = elevation,
+            border = border,
+            content = content,
+        )
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScreenScaffold(
     title: String,
     onBack: (() -> Unit)? = null,
+    showBrand: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
     floatingActionButton: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
@@ -67,30 +114,48 @@ fun ScreenScaffold(
     val openDrawer = LocalOpenDrawer.current
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = title,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                navigationIcon = {
-                    if (onBack != null) {
-                        IconButton(onClick = onBack) {
-                            Icon(
-                                Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Regresar",
+            Column {
+                TopAppBar(
+                    title = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            if (showBrand) {
+                                BrandMonogram(size = 24, contentDescription = null)
+                            }
+                            Text(
+                                text = title,
+                                style = MaterialTheme.typography.titleLarge,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
-                    } else {
-                        IconButton(onClick = openDrawer) {
-                            Icon(Icons.Filled.Menu, contentDescription = "Abrir menú")
+                    },
+                    navigationIcon = {
+                        if (onBack != null) {
+                            IconButton(onClick = onBack) {
+                                Icon(
+                                    AppIcons.back,
+                                    contentDescription = "Regresar",
+                                )
+                            }
+                        } else {
+                            IconButton(onClick = openDrawer) {
+                                Icon(AppIcons.menu, contentDescription = "Abrir menú")
+                            }
                         }
-                    }
-                },
-                actions = actions,
-            )
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        titleContentColor = MaterialTheme.colorScheme.onSurface,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                        actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    ),
+                    actions = actions,
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
         },
         floatingActionButton = floatingActionButton,
         content = content,
@@ -107,9 +172,18 @@ fun LoadingState(
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            CircularProgressIndicator()
+            BrandMark(size = 56, contentDescription = null)
+            Spacer(Modifier.height(20.dp))
+            CircularProgressIndicator(
+                modifier = Modifier.size(28.dp),
+                strokeWidth = 3.dp,
+            )
             Spacer(Modifier.height(12.dp))
-            Text(message, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -128,7 +202,7 @@ fun ErrorState(
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(
-                Icons.Filled.Warning,
+                AppIcons.error,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.error,
                 modifier = Modifier.size(40.dp),
@@ -160,6 +234,11 @@ fun EmptyState(
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            BrandMonogram(
+                size = 56,
+                contentDescription = null,
+                modifier = Modifier.padding(bottom = 14.dp),
+            )
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
@@ -266,17 +345,15 @@ fun ConfirmDialog(
 
 @Composable
 fun EstadoOrdenChip(estado: String, modifier: Modifier = Modifier) {
+    val brand = LocalBrandColors.current
     val colors = when (estado) {
         EstadosOrden.RECEPCION -> MaterialTheme.colorScheme.secondaryContainer to
             MaterialTheme.colorScheme.onSecondaryContainer
-        EstadosOrden.DIAGNOSTICO -> MaterialTheme.colorScheme.tertiaryContainer to
-            MaterialTheme.colorScheme.onTertiaryContainer
+        EstadosOrden.DIAGNOSTICO -> brand.warningContainer to brand.onWarningContainer
         EstadosOrden.EN_REPARACION -> MaterialTheme.colorScheme.primaryContainer to
             MaterialTheme.colorScheme.onPrimaryContainer
-        EstadosOrden.CONTROL_CALIDAD -> MaterialTheme.colorScheme.secondaryContainer to
-            MaterialTheme.colorScheme.onSecondaryContainer
-        EstadosOrden.LISTO_ENTREGA -> MaterialTheme.colorScheme.primary to
-            MaterialTheme.colorScheme.onPrimary
+        EstadosOrden.CONTROL_CALIDAD -> brand.infoContainer to brand.onInfoContainer
+        EstadosOrden.LISTO_ENTREGA -> brand.successContainer to brand.onSuccessContainer
         EstadosOrden.ENTREGADO -> MaterialTheme.colorScheme.surfaceVariant to
             MaterialTheme.colorScheme.onSurfaceVariant
         EstadosOrden.CANCELADO -> MaterialTheme.colorScheme.errorContainer to
@@ -294,6 +371,7 @@ fun EstadoOrdenChip(estado: String, modifier: Modifier = Modifier) {
         Text(
             text = EstadosOrden.label(estado),
             style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
         )
@@ -303,14 +381,15 @@ fun EstadoOrdenChip(estado: String, modifier: Modifier = Modifier) {
 @Composable
 fun RolChip(rol: String, modifier: Modifier = Modifier) {
     Surface(
-        color = MaterialTheme.colorScheme.tertiaryContainer,
-        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         shape = RoundedCornerShape(50),
         modifier = modifier,
     ) {
         Text(
             text = Roles.label(rol),
             style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
         )
     }
@@ -322,23 +401,19 @@ fun SectionCard(
     modifier: Modifier = Modifier,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-        ),
-    ) {
+    AppCard(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (title != null) {
                 Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
+                    text = title.uppercase(),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.SemiBold,
                 )
-                HorizontalDivider()
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
             content()
         }
@@ -375,31 +450,63 @@ fun StatCard(
     value: String,
     modifier: Modifier = Modifier,
     supporting: String? = null,
+    icon: ImageVector? = null,
+    accent: Color = MaterialTheme.colorScheme.primary,
 ) {
-    Card(
-        modifier = modifier,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-        ),
-    ) {
-        Column(Modifier.padding(16.dp)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-            )
-            Spacer(Modifier.height(4.dp))
+    AppCard(modifier = modifier) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (icon != null) {
+                    Surface(
+                        color = accent.copy(alpha = 0.14f),
+                        contentColor = accent,
+                        shape = RoundedCornerShape(8.dp),
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            modifier = Modifier
+                                .padding(6.dp)
+                                .size(16.dp),
+                        )
+                    }
+                } else {
+                    Box(
+                        Modifier
+                            .width(4.dp)
+                            .height(16.dp),
+                    ) {
+                        Surface(
+                            color = accent,
+                            shape = RoundedCornerShape(2.dp),
+                            modifier = Modifier.fillMaxSize(),
+                        ) {}
+                    }
+                }
+                Text(
+                    text = title.uppercase(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                )
+            }
             Text(
                 text = value,
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                color = MaterialTheme.colorScheme.onSurface,
             )
             if (!supporting.isNullOrBlank()) {
                 Text(
                     text = supporting,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }

@@ -1,6 +1,8 @@
 package com.example.aceiterosready.presentation.home
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -8,17 +10,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -27,12 +28,15 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.aceiterosready.data.model.RefaccionDto
 import com.example.aceiterosready.data.model.UserDto
 import com.example.aceiterosready.di.appViewModel
+import com.example.aceiterosready.presentation.common.AppCard
 import com.example.aceiterosready.presentation.common.EstadosOrden
 import com.example.aceiterosready.presentation.common.InlineMessage
 import com.example.aceiterosready.presentation.common.OrdenResumenCard
@@ -45,6 +49,8 @@ import com.example.aceiterosready.presentation.common.formatMoney
 import com.example.aceiterosready.presentation.citas.CitaCard
 import com.example.aceiterosready.presentation.common.nombreCompleto
 import com.example.aceiterosready.presentation.navigation.Routes
+import com.example.aceiterosready.ui.theme.AppIcons
+import com.example.aceiterosready.ui.theme.BrandMonogram
 
 @Composable
 fun HomeScreen(
@@ -66,9 +72,10 @@ fun HomeScreen(
 
     ScreenScaffold(
         title = "Inicio",
+        showBrand = true,
         actions = {
             IconButton(onClick = vm::refresh) {
-                Icon(Icons.Filled.Refresh, contentDescription = "Actualizar")
+                Icon(AppIcons.refresh, contentDescription = "Actualizar")
             }
         },
     ) { padding ->
@@ -109,6 +116,7 @@ fun HomeScreen(
                 item {
                     DashboardAction(
                         title = "Datos del taller",
+                        icon = AppIcons.taller,
                         supporting = "Consulta la información de contacto de tu taller.",
                         onClick = { onNavigate(Routes.tallerDetalle(tallerId)) },
                     )
@@ -122,33 +130,42 @@ fun HomeScreen(
 
 @Composable
 private fun GreetingCard(user: UserDto, onPerfil: () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        ),
-    ) {
-        Column(
+    AppCard(modifier = Modifier.fillMaxWidth()) {
+        Row(
             modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text(
-                text = "Hola, ${user.nombre}",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-            )
-            RolChip(user.rol)
-            Text(
-                text = user.email,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            user.telefono?.takeIf { it.isNotBlank() }?.let {
-                Text(text = it, style = MaterialTheme.typography.bodySmall)
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    text = "Hola, ${user.nombre}",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                )
+                RolChip(user.rol)
+                Text(
+                    text = user.email,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                user.telefono?.takeIf { it.isNotBlank() }?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                TextButton(
+                    onClick = onPerfil,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+                ) {
+                    Text("Ver perfil y cerrar sesión")
+                }
             }
-            TextButton(onClick = onPerfil) {
-                Text("Ver perfil y cerrar sesión")
-            }
+            BrandMonogram(size = 48, contentDescription = null)
         }
     }
 }
@@ -180,6 +197,7 @@ private fun LazyListScope.adminContent(
     item {
         DashboardAction(
             title = "Usuarios por rol",
+            icon = AppIcons.usuarios,
             supporting = "Consulta, crea y desactiva cuentas del personal y clientes.",
             onClick = { onNavigate(Routes.ADMIN_USUARIOS) },
         )
@@ -187,6 +205,7 @@ private fun LazyListScope.adminContent(
     item {
         DashboardAction(
             title = "Servicios",
+            icon = AppIcons.servicios,
             supporting = "Catálogo de servicios que ofrece el taller.",
             onClick = { onNavigate(Routes.ADMIN_SERVICIOS) },
         )
@@ -194,6 +213,7 @@ private fun LazyListScope.adminContent(
     item {
         DashboardAction(
             title = "Refacciones",
+            icon = AppIcons.refacciones,
             supporting = "Catálogo de refacciones e insumos por taller.",
             onClick = { onNavigate(Routes.ADMIN_REFACCIONES) },
         )
@@ -225,6 +245,7 @@ private fun LazyListScope.recepcionContent(
     item {
         DashboardAction(
             title = "Clientes",
+            icon = AppIcons.clientes,
             supporting = "Alta de clientes y vinculación al taller.",
             onClick = { onNavigate(Routes.RECEPCION_CLIENTES) },
         )
@@ -232,6 +253,7 @@ private fun LazyListScope.recepcionContent(
     item {
         DashboardAction(
             title = "Vehículos",
+            icon = AppIcons.vehiculos,
             supporting = "Registro y edición de vehículos del taller.",
             onClick = { onNavigate(Routes.RECEPCION_VEHICULOS) },
         )
@@ -239,6 +261,7 @@ private fun LazyListScope.recepcionContent(
     item {
         DashboardAction(
             title = "Órdenes de mantenimiento",
+            icon = AppIcons.ordenes,
             supporting = "Crea órdenes, asigna mecánicos y confirma entregas.",
             onClick = { onNavigate(Routes.RECEPCION_ORDENES) },
         )
@@ -246,6 +269,7 @@ private fun LazyListScope.recepcionContent(
     item {
         DashboardAction(
             title = "Citas",
+            icon = AppIcons.citas,
             supporting = "Confirma, reprograma y haz check-in de las citas.",
             onClick = { onNavigate(Routes.CITAS) },
         )
@@ -294,6 +318,7 @@ private fun LazyListScope.mecanicoContent(
     item {
         DashboardAction(
             title = "Ver todas mis órdenes",
+            icon = AppIcons.mantenimientos,
             supporting = "Diagnóstico, estados del flujo y operaciones.",
             onClick = { onNavigate(Routes.MECANICO_ORDENES) },
         )
@@ -345,6 +370,7 @@ private fun LazyListScope.almacenContent(
     item {
         DashboardAction(
             title = "Consultar inventario",
+            icon = AppIcons.inventario,
             supporting = "Stock, mínimos, tipos de refacción e historial.",
             onClick = { onNavigate(Routes.ALMACEN_INVENTARIO) },
         )
@@ -390,6 +416,7 @@ private fun LazyListScope.clienteContent(
         items(activas, key = { it.ordenId }) { orden ->
             DashboardAction(
                 title = "${orden.folio} · ${orden.placa}",
+                icon = AppIcons.ordenes,
                 supporting = listOfNotNull(
                     EstadosOrden.label(orden.estado),
                     orden.presupuestoPendiente?.let { "Presupuesto v$it por aprobar" },
@@ -403,6 +430,7 @@ private fun LazyListScope.clienteContent(
     item {
         DashboardAction(
             title = "Agendar cita",
+            icon = AppIcons.citas,
             supporting = "Elige un horario disponible en tu taller.",
             onClick = { onNavigate(Routes.CITA_NUEVA) },
         )
@@ -410,6 +438,7 @@ private fun LazyListScope.clienteContent(
     item {
         DashboardAction(
             title = "Mis vehículos",
+            icon = AppIcons.vehiculos,
             supporting = "Historial de servicios y próximo mantenimiento.",
             onClick = { onNavigate(Routes.CLIENTE_VEHICULOS) },
         )
@@ -417,6 +446,7 @@ private fun LazyListScope.clienteContent(
     item {
         DashboardAction(
             title = "Mis órdenes",
+            icon = AppIcons.ordenes,
             supporting = "Sigue el estado y aprueba presupuestos.",
             onClick = { onNavigate(Routes.CLIENTE_ORDENES) },
         )
@@ -424,6 +454,7 @@ private fun LazyListScope.clienteContent(
     item {
         DashboardAction(
             title = "Mis facturas",
+            icon = AppIcons.facturas,
             supporting = "Consulta tus pagos.",
             onClick = { onNavigate(Routes.CLIENTE_FACTURAS) },
         )
@@ -432,25 +463,56 @@ private fun LazyListScope.clienteContent(
 
 @Composable
 private fun SectionTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.padding(top = 4.dp),
-    )
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier.padding(top = 8.dp),
+    ) {
+        Box(
+            Modifier
+                .width(4.dp)
+                .height(18.dp)
+                .background(
+                    color = MaterialTheme.colorScheme.primary,
+                    shape = RoundedCornerShape(2.dp),
+                ),
+        )
+        Text(
+            text = text.uppercase(),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 1.2.sp,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+    }
 }
 
 @Composable
 private fun DashboardAction(
     title: String,
     supporting: String,
+    icon: ImageVector,
     onClick: () -> Unit,
 ) {
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+    AppCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            Surface(
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                contentColor = MaterialTheme.colorScheme.primary,
+                shape = RoundedCornerShape(12.dp),
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .padding(10.dp)
+                        .size(24.dp),
+                )
+            }
             Column(Modifier.weight(1f)) {
                 Text(
                     text = title,
@@ -464,7 +526,7 @@ private fun DashboardAction(
                 )
             }
             Icon(
-                Icons.AutoMirrored.Filled.ArrowForward,
+                AppIcons.chevron,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
             )
@@ -477,7 +539,7 @@ private fun RefaccionAlertaCard(
     refaccion: RefaccionDto,
     onClick: () -> Unit,
 ) {
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+    AppCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,

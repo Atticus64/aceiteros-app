@@ -1,5 +1,7 @@
 package com.example.aceiterosready.presentation.navigation
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,28 +10,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ExitToApp
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.DirectionsCar
-import androidx.compose.material.icons.filled.Event
-import androidx.compose.material.icons.filled.Payments
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Inventory
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Receipt
-import androidx.compose.material.icons.filled.Store
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationDrawerItem
+import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
@@ -57,6 +44,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.aceiterosready.data.model.UserDto
 import com.example.aceiterosready.di.appViewModel
+import com.example.aceiterosready.ui.theme.AppIcons
+import com.example.aceiterosready.ui.theme.BrandLockup
 import com.example.aceiterosready.presentation.admin.AdminUsuariosScreen
 import com.example.aceiterosready.presentation.admin.RefaccionFormScreen
 import com.example.aceiterosready.presentation.admin.RefaccionesAdminScreen
@@ -100,33 +89,39 @@ data class MenuItem(
     val route: String,
     val label: String,
     val icon: ImageVector,
+    val activeIcon: ImageVector = icon,
 )
 
 private fun menuFor(user: UserDto): List<MenuItem> = when (user.rol) {
     Roles.ADMINISTRADOR -> listOf(
-        MenuItem(Routes.ADMIN_USUARIOS, "Usuarios", Icons.Filled.Group),
-        MenuItem(Routes.ADMIN_SERVICIOS, "Servicios", Icons.Filled.Build),
-        MenuItem(Routes.ADMIN_REFACCIONES, "Refacciones", Icons.Filled.Store),
-        MenuItem(Routes.CITAS, "Citas", Icons.Filled.Event),
-        MenuItem(Routes.ADMIN_HORARIOS, "Horarios", Icons.Filled.Schedule),
+        MenuItem(Routes.ADMIN_USUARIOS, "Usuarios", AppIcons.usuarios, AppIcons.usuariosActive),
+        MenuItem(Routes.ADMIN_SERVICIOS, "Servicios", AppIcons.servicios, AppIcons.serviciosActive),
+        MenuItem(Routes.ADMIN_REFACCIONES, "Refacciones", AppIcons.refacciones, AppIcons.refaccionesActive),
+        MenuItem(Routes.CITAS, "Citas", AppIcons.citas, AppIcons.citasActive),
+        MenuItem(Routes.ADMIN_HORARIOS, "Horarios", AppIcons.horarios, AppIcons.horariosActive),
     )
     Roles.RECEPCIONISTA -> listOf(
-        MenuItem(Routes.RECEPCION_CLIENTES, "Clientes", Icons.Filled.Person),
-        MenuItem(Routes.RECEPCION_VEHICULOS, "Vehículos", Icons.Filled.DirectionsCar),
-        MenuItem(Routes.RECEPCION_ORDENES, "Órdenes", Icons.Filled.Receipt),
-        MenuItem(Routes.CITAS, "Citas", Icons.Filled.Event),
+        MenuItem(Routes.RECEPCION_CLIENTES, "Clientes", AppIcons.clientes, AppIcons.clientesActive),
+        MenuItem(Routes.RECEPCION_VEHICULOS, "Vehículos", AppIcons.vehiculos, AppIcons.vehiculosActive),
+        MenuItem(Routes.RECEPCION_ORDENES, "Órdenes", AppIcons.ordenes, AppIcons.ordenesActive),
+        MenuItem(Routes.CITAS, "Citas", AppIcons.citas, AppIcons.citasActive),
     )
     Roles.MECANICO -> listOf(
-        MenuItem(Routes.MECANICO_ORDENES, "Mis mantenimientos", Icons.Filled.Build),
+        MenuItem(
+            Routes.MECANICO_ORDENES,
+            "Mis mantenimientos",
+            AppIcons.mantenimientos,
+            AppIcons.mantenimientosActive,
+        ),
     )
     Roles.ALMACENISTA -> listOf(
-        MenuItem(Routes.ALMACEN_INVENTARIO, "Inventario", Icons.Filled.Inventory),
+        MenuItem(Routes.ALMACEN_INVENTARIO, "Inventario", AppIcons.inventario, AppIcons.inventarioActive),
     )
     Roles.CLIENTE -> listOf(
-        MenuItem(Routes.CLIENTE_VEHICULOS, "Mis vehículos", Icons.Filled.DirectionsCar),
-        MenuItem(Routes.CLIENTE_ORDENES, "Mis órdenes", Icons.Filled.Receipt),
-        MenuItem(Routes.CITAS, "Mis citas", Icons.Filled.Event),
-        MenuItem(Routes.CLIENTE_FACTURAS, "Mis facturas", Icons.Filled.Payments),
+        MenuItem(Routes.CLIENTE_VEHICULOS, "Mis vehículos", AppIcons.vehiculos, AppIcons.vehiculosActive),
+        MenuItem(Routes.CLIENTE_ORDENES, "Mis órdenes", AppIcons.ordenes, AppIcons.ordenesActive),
+        MenuItem(Routes.CITAS, "Mis citas", AppIcons.citas, AppIcons.citasActive),
+        MenuItem(Routes.CLIENTE_FACTURAS, "Mis facturas", AppIcons.facturas, AppIcons.facturasActive),
     )
     else -> emptyList()
 }
@@ -159,7 +154,8 @@ fun MainApp(
         menuFor(user) + MenuItem(
             route = Routes.NOTIFICACIONES,
             label = "Notificaciones",
-            icon = Icons.Filled.Notifications,
+            icon = AppIcons.notificaciones,
+            activeIcon = AppIcons.notificacionesActive,
         )
     }
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -177,20 +173,26 @@ fun MainApp(
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
-            ModalDrawerSheet {
+            ModalDrawerSheet(
+                drawerContainerColor = MaterialTheme.colorScheme.surface,
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+            ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 20.dp, vertical = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
+                    BrandLockup(compact = true)
+                    Spacer(Modifier.height(16.dp))
                     Text(
                         text = user.nombreCompleto(),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
                     )
                     Text(
                         text = Roles.label(user.rol),
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
                     )
                     Text(
@@ -199,19 +201,38 @@ fun MainApp(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                HorizontalDivider()
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Spacer(Modifier.height(8.dp))
+
+                val drawerColors = NavigationDrawerItemDefaults.colors(
+                    selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurface,
+                )
 
                 NavigationDrawerItem(
                     label = { Text("Inicio") },
                     selected = currentRoute == Routes.HOME,
-                    icon = { Icon(Icons.Filled.Home, contentDescription = null) },
+                    icon = {
+                        Icon(
+                            if (currentRoute == Routes.HOME) {
+                                AppIcons.inicioActive
+                            } else {
+                                AppIcons.inicio
+                            },
+                            contentDescription = null,
+                        )
+                    },
+                    colors = drawerColors,
                     onClick = {
                         navigateFromMenu(Routes.HOME)
                     },
                 )
 
                 items.forEach { item ->
+                    val selected = currentRoute == item.route
                     NavigationDrawerItem(
                         label = {
                             Row(
@@ -239,20 +260,36 @@ fun MainApp(
                                 }
                             }
                         },
-                        selected = currentRoute == item.route,
-                        icon = { Icon(item.icon, contentDescription = null) },
+                        selected = selected,
+                        icon = {
+                            Icon(
+                                if (selected) item.activeIcon else item.icon,
+                                contentDescription = null,
+                            )
+                        },
+                        colors = drawerColors,
                         onClick = { navigateFromMenu(item.route) },
                     )
                 }
 
                 Spacer(Modifier.height(8.dp))
-                HorizontalDivider()
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Spacer(Modifier.height(8.dp))
 
                 NavigationDrawerItem(
                     label = { Text("Perfil") },
                     selected = currentRoute == Routes.PERFIL,
-                    icon = { Icon(Icons.Filled.AccountCircle, contentDescription = null) },
+                    icon = {
+                        Icon(
+                            if (currentRoute == Routes.PERFIL) {
+                                AppIcons.perfilActive
+                            } else {
+                                AppIcons.perfil
+                            },
+                            contentDescription = null,
+                        )
+                    },
+                    colors = drawerColors,
                     onClick = {
                         closeDrawer()
                         navController.navigate(Routes.PERFIL) { launchSingleTop = true }
@@ -263,10 +300,11 @@ fun MainApp(
                     selected = false,
                     icon = {
                         Icon(
-                            Icons.AutoMirrored.Filled.ExitToApp,
+                            AppIcons.logout,
                             contentDescription = null,
                         )
                     },
+                    colors = drawerColors,
                     onClick = {
                         closeDrawer()
                         showLogoutDialog = true

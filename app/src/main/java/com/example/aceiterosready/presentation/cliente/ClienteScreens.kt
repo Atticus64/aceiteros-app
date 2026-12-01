@@ -26,7 +26,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.Card
+import com.example.aceiterosready.presentation.common.AppCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -116,7 +116,7 @@ private fun VehiculoClienteCard(
     vehiculo: VehiculoDto,
     onClick: () -> Unit,
 ) {
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+    AppCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -189,7 +189,7 @@ fun MiVehiculoDetalleScreen(
                 val vehiculo = historial.vehiculo
                 val resumen = historial.resumen
 
-                Card(modifier = Modifier.fillMaxWidth()) {
+                AppCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -257,7 +257,7 @@ private fun EventoHistorialCard(
     evento: EventoHistorialDto,
     onClick: (() -> Unit)?,
 ) {
-    Card(
+    AppCard(
         modifier = Modifier
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier),
@@ -390,7 +390,7 @@ fun MiOrdenDetalleScreen(
                 InlineMessage(state.message)
                 InlineMessage(state.error, isError = true)
 
-                Card(modifier = Modifier.fillMaxWidth()) {
+                AppCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -654,7 +654,7 @@ fun FacturasScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     items(state.facturas, key = { it.id }) { factura ->
-                        Card(onClick = { onVer(factura.id) }, modifier = Modifier.fillMaxWidth()) {
+                        AppCard(onClick = { onVer(factura.id) }, modifier = Modifier.fillMaxWidth()) {
                             Row(
                                 modifier = Modifier.padding(16.dp),
                                 verticalAlignment = Alignment.CenterVertically,

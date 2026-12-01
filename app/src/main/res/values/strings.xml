@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">Aceiteros Ready</string>
+    <string name="brand_descriptor">AUTO SERVICE</string>
+    <string name="brand_tagline">Tu taller, en orden</string>
 </resources>

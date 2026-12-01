@@ -17,7 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import com.example.aceiterosready.presentation.common.AppCard
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -47,9 +47,7 @@ import com.example.aceiterosready.presentation.common.ScreenScaffold
 import com.example.aceiterosready.presentation.common.StatCard
 import com.example.aceiterosready.presentation.common.formatFecha
 import com.example.aceiterosready.presentation.common.formatMoney
-import com.example.aceiterosready.ui.theme.blue
-import com.example.aceiterosready.ui.theme.green
-import com.example.aceiterosready.ui.theme.red
+import com.example.aceiterosready.ui.theme.LocalBrandColors
 
 @Composable
 fun InventarioScreen(
@@ -176,7 +174,7 @@ private fun InventarioCard(
 ) {
     val stockBajo = refaccion.stock <= refaccion.stockMinimo
 
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+    AppCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -283,7 +281,7 @@ fun RefaccionDetalleScreen(
                 InlineMessage(state.message)
                 InlineMessage(state.error, isError = true)
 
-                Card(modifier = Modifier.fillMaxWidth()) {
+                AppCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -314,7 +312,7 @@ fun RefaccionDetalleScreen(
                 }
 
                 if (state.showMovimientoForm) {
-                    Card(modifier = Modifier.fillMaxWidth()) {
+                    AppCard(modifier = Modifier.fillMaxWidth()) {
                         Column(
                             modifier = Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -506,13 +504,14 @@ fun MovimientosScreen(
 
 @Composable
 private fun MovimientoCard(movimiento: MovimientoInventarioDto) {
+    val brand = LocalBrandColors.current
     val color = when (movimiento.tipo) {
-        "Entrada" -> green
-        "Salida" -> red
-        else -> blue
+        "Entrada" -> brand.success
+        "Salida" -> MaterialTheme.colorScheme.error
+        else -> brand.info
     }
 
-    Card(modifier = Modifier.fillMaxWidth()) {
+    AppCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
