@@ -2,6 +2,7 @@ package com.example.aceiterosready.data.repository
 
 import com.example.aceiterosready.data.model.CancelarVentaRequest
 import com.example.aceiterosready.data.model.CreateVentaRequest
+import com.example.aceiterosready.data.model.LineaVentaRequest
 import com.example.aceiterosready.data.model.RegistrarPagoRequest
 import com.example.aceiterosready.data.model.VentaDto
 import com.example.aceiterosready.data.network.ApiClient
@@ -38,6 +39,30 @@ class VentaRepository(
         apiClient.authenticatedCall { bearer ->
             apiClient.api.createVenta(bearer, CreateVentaRequest(ordenId = ordenId, tallerId = tallerId))
         }
+
+    /** Venta de mostrador; descuenta stock de las refacciones en el backend. */
+    suspend fun crearMostrador(
+        tallerId: String?,
+        clienteId: String?,
+        lineas: List<LineaVentaRequest>,
+        descuento: Double,
+        impuestos: Double,
+        metodoPago: String?,
+        referenciaPago: String?,
+    ): ApiResult<VentaDto> = apiClient.authenticatedCall { bearer ->
+        apiClient.api.createVenta(
+            bearer,
+            CreateVentaRequest(
+                tallerId = tallerId,
+                clienteId = clienteId,
+                metodoPago = metodoPago,
+                referenciaPago = referenciaPago?.takeIf { metodoPago != null && it.isNotBlank() },
+                descuento = descuento,
+                impuestos = impuestos,
+                lineas = lineas,
+            ),
+        )
+    }
 
     suspend fun registrarPago(
         id: String,

@@ -14,9 +14,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -57,6 +59,7 @@ import com.example.aceiterosready.ui.theme.LocalBrandColors
 @Composable
 fun VentasScreen(
     onVer: (String) -> Unit,
+    onNueva: () -> Unit,
 ) {
     val vm: VentasViewModel = appViewModel { VentasViewModel(it.ventaRepository) }
     val state by vm.state.collectAsState()
@@ -65,6 +68,13 @@ fun VentasScreen(
 
     ScreenScaffold(
         title = "Ventas",
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = onNueva,
+                icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                text = { Text("Venta de mostrador") },
+            )
+        },
         actions = {
             IconButton(onClick = vm::load) {
                 Icon(Icons.Filled.Refresh, contentDescription = "Actualizar")

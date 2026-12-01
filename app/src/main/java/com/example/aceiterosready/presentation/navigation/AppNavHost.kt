@@ -82,6 +82,7 @@ import com.example.aceiterosready.presentation.recepcion.OrdenesScreen
 import com.example.aceiterosready.presentation.recepcion.VehiculoFormScreen
 import com.example.aceiterosready.presentation.recepcion.VehiculosScreen
 import com.example.aceiterosready.presentation.seguimiento.SeguimientoScreen
+import com.example.aceiterosready.presentation.ventas.NuevaVentaScreen
 import com.example.aceiterosready.presentation.ventas.VentaDetalleScreen
 import com.example.aceiterosready.presentation.ventas.VentasScreen
 import com.example.aceiterosready.presentation.talleres.TallerDetalleScreen
@@ -380,6 +381,19 @@ private fun AppNavHost(
         composable(Routes.VENTAS) {
             VentasScreen(
                 onVer = { id -> navController.navigate(Routes.ventaDetalle(id)) },
+                onNueva = { navController.navigate(Routes.VENTA_NUEVA) },
+            )
+        }
+
+        composable(Routes.VENTA_NUEVA) {
+            NuevaVentaScreen(
+                user = user,
+                onBack = { navController.popBackStack() },
+                onCreated = { id ->
+                    navController.navigate(Routes.ventaDetalle(id)) {
+                        popUpTo(Routes.VENTA_NUEVA) { inclusive = true }
+                    }
+                },
             )
         }
 
