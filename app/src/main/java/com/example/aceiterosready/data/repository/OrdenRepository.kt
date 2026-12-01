@@ -1,11 +1,14 @@
 package com.example.aceiterosready.data.repository
 
 import com.example.aceiterosready.data.model.CreateDetalleRequest
+import com.example.aceiterosready.data.model.CreateMensajeRequest
 import com.example.aceiterosready.data.model.CreateOrdenRequest
 import com.example.aceiterosready.data.model.DetalleOrdenDto
 import com.example.aceiterosready.data.model.OrdenDto
+import com.example.aceiterosready.data.model.OrdenMensajeDto
 import com.example.aceiterosready.data.model.PresupuestoDto
 import com.example.aceiterosready.data.model.RechazarPresupuestoRequest
+import com.example.aceiterosready.data.model.SeguimientoOrdenDto
 import com.example.aceiterosready.data.model.UpdateDetalleRequest
 import com.example.aceiterosready.data.model.UpdateOrdenRequest
 import com.example.aceiterosready.data.network.ApiClient
@@ -127,4 +130,33 @@ class OrdenRepository(
             RechazarPresupuestoRequest(motivo, accion),
         )
     }
+
+    suspend fun getSeguimiento(ordenId: String): ApiResult<SeguimientoOrdenDto> =
+        apiClient.authenticatedCall { bearer -> apiClient.api.getSeguimiento(bearer, ordenId) }
+
+    /** Mensajes en orden cronológico; con `since` sólo los posteriores (polling). */
+    suspend fun listMensajes(ordenId: String, since: String? = null): ApiResult<List<OrdenMensajeDto>> =
+        apiClient.authenticatedCall { bearer -> apiClient.api.listMensajes(bearer, ordenId, since) }
+
+    suspend fun enviarMensaje(
+        ordenId: String,
+        cuerpo: String,
+        hallazgo: Boolean = false,
+        presupuestoVersion: Int? = null,
+    ): ApiResult<OrdenMensajeDto> = apiClient.authenticatedCall { bearer ->
+        apiClient.api.createMensaje(
+            bearer,
+            ordenId,
+            CreateMensajeRequest(
+                cuerpo = cuerpo,
+                tipo = if (hallazgo) "HALLAZGO" else "MENSAJE",
+                presupuestoVersion = if (hallazgo) presupuestoVersion else null,
+            ),
+        )
+    }
+
+    suspend fun marcarMensajeLeido(ordenId: String, mensajeId: String): ApiResult<OrdenMensajeDto> =
+        apiClient.authenticatedCall { bearer ->
+            apiClient.api.marcarMensajeLeido(bearer, ordenId, mensajeId)
+        }
 }

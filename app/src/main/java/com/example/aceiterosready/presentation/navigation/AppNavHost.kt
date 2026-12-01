@@ -81,6 +81,7 @@ import com.example.aceiterosready.presentation.recepcion.OrdenFormScreen
 import com.example.aceiterosready.presentation.recepcion.OrdenesScreen
 import com.example.aceiterosready.presentation.recepcion.VehiculoFormScreen
 import com.example.aceiterosready.presentation.recepcion.VehiculosScreen
+import com.example.aceiterosready.presentation.seguimiento.SeguimientoScreen
 import com.example.aceiterosready.presentation.talleres.TallerDetalleScreen
 import com.example.aceiterosready.presentation.common.nombreCompleto
 import kotlinx.coroutines.launch
@@ -361,6 +362,17 @@ private fun AppNavHost(
             )
         }
 
+        composable(
+            route = Routes.ORDEN_SEGUIMIENTO,
+            arguments = listOf(navArgument("id") { type = NavType.StringType }),
+        ) { entry ->
+            SeguimientoScreen(
+                ordenId = entry.arguments?.getString("id").orEmpty(),
+                user = user,
+                onBack = { navController.popBackStack() },
+            )
+        }
+
         composable(Routes.NOTIFICACIONES) {
             NotificacionesScreen(
                 viewModel = notificacionesViewModel,
@@ -531,6 +543,11 @@ private fun AppNavHost(
             OrdenDetalleScreen(
                 ordenId = entry.arguments?.getString("id").orEmpty(),
                 onBack = { navController.popBackStack() },
+                onSeguimiento = {
+                    navController.navigate(
+                        Routes.ordenSeguimiento(entry.arguments?.getString("id").orEmpty()),
+                    )
+                },
             )
         }
 
@@ -549,6 +566,11 @@ private fun AppNavHost(
             OrdenTrabajoScreen(
                 ordenId = entry.arguments?.getString("id").orEmpty(),
                 onBack = { navController.popBackStack() },
+                onSeguimiento = {
+                    navController.navigate(
+                        Routes.ordenSeguimiento(entry.arguments?.getString("id").orEmpty()),
+                    )
+                },
             )
         }
 
@@ -645,6 +667,11 @@ private fun AppNavHost(
             MiOrdenDetalleScreen(
                 ordenId = entry.arguments?.getString("id").orEmpty(),
                 onBack = { navController.popBackStack() },
+                onSeguimiento = {
+                    navController.navigate(
+                        Routes.ordenSeguimiento(entry.arguments?.getString("id").orEmpty()),
+                    )
+                },
             )
         }
 

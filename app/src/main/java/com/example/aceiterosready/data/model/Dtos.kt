@@ -605,3 +605,52 @@ data class FacturaDto(
     val pagadaEn: String? = null,
     val lineas: List<FacturaLineaDto> = emptyList(),
 )
+
+// ---------- Seguimiento y mensajes de la orden ----------
+
+data class TimelineItemDto(
+    val estadoAnterior: String? = null,
+    val estado: String,
+    val fecha: String,
+    val actorId: String? = null,
+    val motivo: String? = null,
+)
+
+data class PresupuestoResumenDto(
+    val version: Int,
+    val estado: String,
+    val total: Double,
+)
+
+data class SeguimientoOrdenDto(
+    val ordenId: String,
+    val folio: String,
+    val estadoActual: String,
+    val fechaRecepcion: String? = null,
+    val fechaEstimadaEntrega: String? = null,
+    val fechaEntrega: String? = null,
+    val desviacionDias: Int? = null,
+    val presupuestoVigente: PresupuestoResumenDto? = null,
+    val mensajesNoLeidos: Int = 0,
+    val timeline: List<TimelineItemDto> = emptyList(),
+)
+
+data class OrdenMensajeDto(
+    val id: String,
+    val ordenId: String,
+    val autorId: String,
+    val autorLado: String,
+    val tipo: String,
+    val cuerpo: String,
+    val presupuestoId: String? = null,
+    val leidoPorClienteEn: String? = null,
+    val leidoPorTallerEn: String? = null,
+    val createdAt: String,
+)
+
+data class CreateMensajeRequest(
+    val cuerpo: String,
+    val tipo: String = "MENSAJE",
+    val presupuestoVersion: Int? = null,
+)
+

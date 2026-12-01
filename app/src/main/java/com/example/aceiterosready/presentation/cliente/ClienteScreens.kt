@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -351,6 +352,7 @@ fun MisOrdenesScreen(
 fun MiOrdenDetalleScreen(
     ordenId: String,
     onBack: () -> Unit,
+    onSeguimiento: () -> Unit,
 ) {
     val vm: MiOrdenDetalleViewModel = appViewModel {
         MiOrdenDetalleViewModel(it.ordenRepository)
@@ -365,6 +367,9 @@ fun MiOrdenDetalleScreen(
         title = state.orden?.folio ?: "Mi orden",
         onBack = onBack,
         actions = {
+            IconButton(onClick = onSeguimiento) {
+                Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = "Seguimiento y mensajes")
+            }
             IconButton(onClick = vm::refresh) {
                 Icon(Icons.Filled.Refresh, contentDescription = "Actualizar")
             }

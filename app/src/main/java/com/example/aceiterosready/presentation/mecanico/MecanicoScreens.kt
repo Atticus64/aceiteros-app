@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
@@ -149,6 +150,7 @@ private fun GrupoTitulo(text: String) {
 fun OrdenTrabajoScreen(
     ordenId: String,
     onBack: () -> Unit,
+    onSeguimiento: () -> Unit,
 ) {
     val vm: OrdenTrabajoViewModel = appViewModel {
         OrdenTrabajoViewModel(it.ordenRepository, it.catalogRepository)
@@ -161,6 +163,9 @@ fun OrdenTrabajoScreen(
         title = state.orden?.folio ?: "Orden de trabajo",
         onBack = onBack,
         actions = {
+            IconButton(onClick = onSeguimiento) {
+                Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = "Seguimiento y mensajes")
+            }
             IconButton(onClick = vm::refresh) {
                 Icon(Icons.Filled.Refresh, contentDescription = "Actualizar")
             }

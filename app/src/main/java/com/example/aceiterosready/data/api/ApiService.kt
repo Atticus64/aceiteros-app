@@ -18,6 +18,9 @@ import com.example.aceiterosready.data.model.ReprogramarCitaRequest
 import com.example.aceiterosready.data.model.ResumenPortalDto
 import com.example.aceiterosready.data.model.ClienteDto
 import com.example.aceiterosready.data.model.CreateClienteRequest
+import com.example.aceiterosready.data.model.CreateMensajeRequest
+import com.example.aceiterosready.data.model.OrdenMensajeDto
+import com.example.aceiterosready.data.model.SeguimientoOrdenDto
 import com.example.aceiterosready.data.model.CreateDetalleRequest
 import com.example.aceiterosready.data.model.CreateOrdenRequest
 import com.example.aceiterosready.data.model.CreateRefaccionRequest
@@ -452,6 +455,37 @@ interface ApiService {
         @Path("version") version: Int,
         @Body body: RechazarPresupuestoRequest,
     ): Response<ApiEnvelope<PresupuestoDto>>
+
+    // ---------- Seguimiento y mensajes ----------
+
+    @GET("ordenes/{id}/seguimiento")
+    suspend fun getSeguimiento(
+        @Header("Authorization") bearer: String,
+        @Path("id") ordenId: String,
+    ): Response<ApiEnvelope<SeguimientoOrdenDto>>
+
+    @GET("ordenes/{id}/mensajes")
+    suspend fun listMensajes(
+        @Header("Authorization") bearer: String,
+        @Path("id") ordenId: String,
+        @Query("since") since: String? = null,
+        @Query("page") page: Int = 1,
+        @Query("limit") limit: Int = 100,
+    ): Response<ApiEnvelope<List<OrdenMensajeDto>>>
+
+    @POST("ordenes/{id}/mensajes")
+    suspend fun createMensaje(
+        @Header("Authorization") bearer: String,
+        @Path("id") ordenId: String,
+        @Body body: CreateMensajeRequest,
+    ): Response<ApiEnvelope<OrdenMensajeDto>>
+
+    @PATCH("ordenes/{id}/mensajes/{mensajeId}/leido")
+    suspend fun marcarMensajeLeido(
+        @Header("Authorization") bearer: String,
+        @Path("id") ordenId: String,
+        @Path("mensajeId") mensajeId: String,
+    ): Response<ApiEnvelope<OrdenMensajeDto>>
 
     // ---------- Citas ----------
 

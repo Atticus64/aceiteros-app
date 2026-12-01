@@ -420,6 +420,7 @@ private fun LazyListScope.clienteContent(
                 supporting = listOfNotNull(
                     EstadosOrden.label(orden.estado),
                     orden.presupuestoPendiente?.let { "Presupuesto v$it por aprobar" },
+                    orden.mensajesNoLeidos.takeIf { it > 0 }?.let { "$it mensaje(s) sin leer" },
                     orden.fechaEstimadaEntrega?.let { "Entrega estimada ${formatFecha(it)}" },
                 ).joinToString(" · "),
                 onClick = { onNavigate(Routes.clienteOrdenDetalle(orden.ordenId)) },
