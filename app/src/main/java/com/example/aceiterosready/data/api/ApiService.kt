@@ -145,7 +145,7 @@ interface ApiService {
         @Query("activo") activo: Boolean? = null,
     ): Response<ApiEnvelope<List<UserDto>>>
 
-    @GET("usuarios/clientes")
+    @GET("clientes")
     suspend fun listClientes(
         @Header("Authorization") bearer: String,
         @Query("page") page: Int = 1,
@@ -153,33 +153,33 @@ interface ApiService {
         @Query("search") search: String? = null,
     ): Response<ApiEnvelope<List<ClienteDto>>>
 
-    @GET("usuarios/clientes/{id}")
+    @GET("clientes/{id}")
     suspend fun getCliente(
         @Header("Authorization") bearer: String,
         @Path("id") id: String,
     ): Response<ApiEnvelope<ClienteDto>>
 
-    @GET("usuarios/clientes/buscar")
+    @GET("clientes/buscar")
     suspend fun buscarCliente(
         @Header("Authorization") bearer: String,
         @Query("email") email: String? = null,
         @Query("telefono") telefono: String? = null,
     ): Response<ApiEnvelope<ClienteDto>>
 
-    @POST("usuarios/clientes")
+    @POST("clientes")
     suspend fun createCliente(
         @Header("Authorization") bearer: String,
         @Body body: CreateClienteRequest,
     ): Response<ApiEnvelope<ClienteDto>>
 
-    @PATCH("usuarios/clientes/{id}")
+    @PATCH("clientes/{id}")
     suspend fun updateCliente(
         @Header("Authorization") bearer: String,
         @Path("id") id: String,
         @Body body: UpdateClienteRequest,
     ): Response<ApiEnvelope<ClienteDto>>
 
-    @POST("usuarios/clientes/vincular")
+    @POST("clientes/vincular")
     suspend fun vincularCliente(
         @Header("Authorization") bearer: String,
         @Body body: VincularClienteRequest,
